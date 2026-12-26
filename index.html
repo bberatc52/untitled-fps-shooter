@@ -4675,19 +4675,25 @@ $('nameIn').value=settings.name||'';
 netBtn.onclick=()=>show('mNet');
 $('netBack').onclick=()=>{ leaveRoom(); netStatus(''); show('mMain'); };
 $('netMap').value=settings.map;
-let username='', nameSock=null, nameToken='';
+let username='', nameSock=null, nameToken='', nameTimer=0;
 function claimName(){
   const name=$('nameIn').value.trim();
   if(!name) return showError('Önce ismini yaz.');
   netStatus('Kullanıcı adı kontrol ediliyor…');
   const ask=()=>nameSock.send(JSON.stringify({t:'set_name',name,token:nameToken}));
+  clearTimeout(nameTimer);
+  nameTimer=setTimeout(()=>{ // 15 sn cevap yoksa bağlantıyı bırak: sonraki deneme yenisini açar
+    const s=nameSock; nameSock=null; s?.close(); resetName(); netStatus('');
+    showError('Sunucudan cevap gelmedi. Tekrar ONAYLA düğmesine bas.');
+  },15000);
   if(nameSock?.readyState===1) return ask();
-  if(nameSock?.readyState===0) return;
+  if(nameSock?.readyState===0){ nameSock.onopen=ask; return; } // bağlanınca en son yazılan isim gider
   let sock;
   try{ sock=new WebSocket(WSS_URL); }catch(e){ netStatus(''); return showError('Sunucu adresi geçersiz.'); }
   nameSock=sock; sock.onopen=ask;
   sock.onmessage=e=>{
     let m; try{ m=JSON.parse(e.data); }catch{ return; }
+    if(m.t==='name_ok'||m.t==='error') clearTimeout(nameTimer);
     if(m.t==='name_ok'){
       nameToken=m.token;
       if($('nameIn').value.trim()!==name) return netStatus(''); // bu arada değiştirildi
@@ -4697,7 +4703,7 @@ function claimName(){
   };
   sock.onclose=()=>{
     if(nameSock!==sock) return;
-    nameSock=null; resetName(); netStatus('');
+    clearTimeout(nameTimer); nameSock=null; resetName(); netStatus('');
     if(ws){ leaveRoom(); if(state!=='menu') toMenu(); show('mNet'); }
     showError('Sunucu bağlantısı koptu. Kullanıcı adını yeniden onayla.');
   };
