@@ -284,6 +284,24 @@
   #edNote{margin-top:6px;font-size:11px;color:#ffd27a;text-align:center}
   /* gizlenen tuşlar yerini korur: kaydedilen konumlar kaymasın */
   #touch.custom :is(#tSys,#tSlots) [hidden]{display:flex!important;visibility:hidden}
+  /* bekleme sineması */
+  #cine{position:fixed;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:28px 16px 16px;font-family:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif;color:#fff;text-shadow:0 1px 4px #000;text-align:center}
+  #cine[hidden]{display:none}
+  #cine>:not(#cineVeil){position:relative}
+  #cineVeil{position:absolute;inset:0;background:#000}
+  #cineInfo h2{margin:0;font-size:28px;letter-spacing:6px}
+  #cineMap{font-size:13px;letter-spacing:6px;color:#ffd27a;margin-top:6px}
+  #cineList{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(640px,100%);margin-top:auto;text-align:left}
+  #cineList>div{background:#10151cd9;padding:8px 12px;border-top:3px solid #5ff0c8;align-self:start}
+  #cineList>.enemy{border-color:#ff6b4f}
+  #cineList h3{display:flex;justify-content:space-between;font-size:12px;letter-spacing:4px;margin-bottom:4px}
+  .cineRow{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #ffffff18;font-size:13px}
+  .cineRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cineRow small{opacity:.6}
+  .cineRow em{flex:none;font-style:normal;font-size:11px;letter-spacing:2px}
+  .cineRow.ok em{color:#6fe39a}.cineRow.no em{color:#ffb14a}
+  #cineHint{font-size:12px;opacity:.7}
+  body.cine #hud,body:has(.screen:not(.hidden)) #cine{visibility:hidden}
+  body.cine #touch>:not(#tSys),body.cine #tSys>:not(#tLobby,#tPause,#tChat){display:none!important}
   #rotate{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:#10151c;color:#fff;font:700 20px/1.6 sans-serif}
   @media(orientation:portrait){html.mobile #rotate{display:flex}}
   /* İzleyici modu: izlenen oyuncunun HUD'u görünür, yalnızca kendimize ait uyarılar gizlenir */
@@ -3216,6 +3234,7 @@ function renderWin(dt){
 /* ===================== EKONOMİ / SATIN ALMA ===================== */
 let credits=800, primary=null, sidearm=2, buyOpen=false;
 // çevrimiçi blok bu kancaları değiştirir
+let cineFrame=()=>false;   // bekleme sineması: kareyi kendisi çizdiyse true
 let netOn=()=>false, netOverlay=()=>false, netLocked=()=>false, roundLimit=()=>settings.limit;
 let targets=()=>[{id:null,p:foe.g.position,yaw:foe.g.rotation.y}];
 // fare kilidi açıkken market için sanal imleç
@@ -4539,6 +4558,7 @@ renderer.setAnimationLoop(now=>{
     orbit+=dt*.08;
     camera.position.set(Math.sin(orbit)*HALF*1.19,HALF*.94,Math.cos(orbit)*HALF*1.19); camera.lookAt(0,0,0);
   } else if(!dirty&&!win) return;         // duraklatınca / maç bitince yeniden çizme
+  if(cineFrame(dt)) return;
   if(win){ renderWin(dt); return; }
   dirty=false;
   updateArc();
@@ -4806,6 +4826,79 @@ function leaveRoom(){
   ents.clear(); myId=hostId=0; online=playing=dead=died=false; netPhase=''; mid=0; result=null;
   setBuy(false,false); setBarriers(false); $('timer').textContent='';
 }
+
+/* ---- Bekleme sineması: üç haritadan rastgele çekimler + oyuncu hazır listesi ---- */
+document.body.insertAdjacentHTML('beforeend',`<div id="cine" hidden><div id="cineVeil"></div>
+  <div id="cineInfo"><h2>OYUNCULAR BEKLENİYOR…</h2><p id="cineMap"></p></div>
+  <div id="cineList"></div><p id="cineHint"></p></div>`);
+const SHOT_S=6, CINE_FADE=.5;
+let shot=null, cineQueue=[], cineSig='';
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function nextShot(){
+  if(!cineQueue.length){ // her turda üç harita da karışık sırayla gösterilir
+    cineQueue=Object.keys(MAPS).sort(()=>Math.random()-.5);
+    if(cineQueue[0]===shot?.map) cineQueue.push(cineQueue.shift());
+  }
+  const map=cineQueue.shift(); loadMap(map);
+  const H=MAPS[map].half||32, a=rnd(0,Math.PI*2), dir=Math.random()<.5?-1:1;
+  const at=(ang,r,y)=>V3(Math.sin(ang)*r,y,Math.cos(ang)*r);
+  // yükseklik duvar ve kulelerin üstünde kalır: kamera geometrinin içine girmez
+  const kind=Math.random()*3|0;
+  if(kind===0){ // geniş yörünge
+    const r=H*rnd(.85,1.2), y=H*rnd(.55,.85);
+    shot={pos:k=>at(a+dir*k*.45,r,y),look:()=>V3(0,1,0)};
+  } else if(kind===1){ // alçak süzülüş
+    const y=rnd(12,15), from=at(a,H*.85,y), to=at(a+dir*rnd(1,1.8),H*.35,y-1), eye=at(a+Math.PI,H*.3,1);
+    shot={pos:k=>from.clone().lerp(to,k),look:()=>eye};
+  } else { // bir noktaya yaklaşma
+    const eye=at(rnd(0,Math.PI*2),H*rnd(.1,.45),2), r=rnd(20,26);
+    shot={pos:k=>at(a+dir*k*.2,r*(1-.3*k),r*.8*(1-.15*k)).add(eye),look:()=>eye};
+  }
+  Object.assign(shot,{map,t:0});
+  $('cineMap').textContent=MAPS[map].name.toLocaleUpperCase('tr');
+}
+function drawReady(){
+  const list=[...ents.values()], mine=me()?.team||1;
+  // eski sunucu "ready" göndermez: yalnızca kendimizin ve botların durumu bilinir
+  const state_=p=>p.bot||p.id===myId?true:p.ready;
+  const sig=JSON.stringify([mine,myId,list.map(p=>[p.id,p.name,p.team,state_(p)])]);
+  if(sig===cineSig) return; cineSig=sig;
+  const col=team=>{
+    const ps=list.filter(p=>p.team===team).sort((x,y)=>x.id-y.id);
+    return `<div class="${team===mine?'ally':'enemy'}"><h3>${team===mine?'TAKIMIN':'RAKİP'} <b>${ps.filter(p=>state_(p)).length}/${ps.length}</b></h3>`+ps.map(p=>{
+      const r=state_(p);
+      return `<div class="cineRow ${r?'ok':'no'}"><span>${esc(p.name)}${p.id===myId?' (sen)':p.bot?' <small>bot</small>':''}</span><em>${r?'HAZIR':r===false?'HAZIR DEĞİL':'—'}</em></div>`;
+    }).join('')+'</div>';
+  };
+  $('cineList').innerHTML=col(mine)+col(3-mine);
+}
+function cineStop(){
+  shot=null; cineQueue=[]; cineSig='';
+  $('cine').hidden=true; document.body.classList.remove('cine');
+  if(online) loadMap(cfg.map); // maçtan çıkıldıysa haritayı toMenu yükler
+}
+cineFrame=dt=>{
+  const on=online&&!win&&!result&&state!=='menu'&&(netPhase===''||netPhase==='wait');
+  if(!on){ if(shot) cineStop(); return false; }
+  if(!shot){
+    $('cine').hidden=false; document.body.classList.add('cine'); nextShot();
+    $('cineHint').textContent=MOBILE?'Lobi için LOBİ tuşu':kn('lobby')+': lobi';
+  } else if(shot.t>=SHOT_S) nextShot();
+  else if(curMap!==shot.map) loadMap(shot.map); // lobi mesajı oda haritasını geri yüklemiş olabilir
+  shot.t+=dt;
+  $('cineVeil').style.opacity=clamp(1-Math.min(shot.t,SHOT_S-shot.t)/CINE_FADE,0,1);
+  drawReady();
+  const k=Math.min(1,shot.t/SHOT_S), {near,far}=scene.fog;
+  camera.position.copy(shot.pos(k)); camera.lookAt(shot.look(k));
+  [scene.fog.near,scene.fog.far]=MAPS[shot.map].win.fog;
+  builtMaps[curMap].anim?.(performance.now()/1000);
+  const botShown=foe.g.visible; foe.g.visible=false; // bot maçının rakip modeli görünmesin
+  renderer.clear(); renderer.render(scene,camera);
+  foe.g.visible=botShown;
+  if(+settings.bloom>0) fxBloom(+settings.bloom);
+  Object.assign(scene.fog,{near,far});
+  return true;
+};
 
 /* ---- Modeller ---- */
 const teamBody={1:lam({color:TEAM_COL[1]}),2:lam({color:TEAM_COL[2]})};
