@@ -4069,7 +4069,7 @@ const CINE=2.6;
 const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*x*(x*(x*6-15)+10); };
 // gövdenin devrilmesi (0..1): yerçekimiyle hızlanır, yere çarpınca hafifçe seker
 const fallK=t=>t<.7?Math.pow(Math.max(0,t)/.7,2.2):1-(t<.95?Math.sin((t-.7)/.25*Math.PI)*.06:0);
-let inspectT=0, body=null, specStep=()=>{};
+let inspectT=0, body=null, specStep=()=>{}, showBoard=()=>{};
 const bodyMat=lam({color:0x3d6fd0});
 function updateDeath(){
   const dead=deathT>0&&player.hp<=0;
@@ -5856,7 +5856,7 @@ updateHUD=function(dt){
   set('phSub',buy?(MOBILE?'SATIN AL TUŞUNA DOKUN':'SATIN ALMAK İÇİN '+kn('buy')):roundResult||'');
   $('phase').className=end?'end':'';
 };
-const showBoard=on=>{ tabHeld=on&&state==='play'; boardSig=''; $('board').hidden=!tabHeld; if(tabHeld) renderBoard(); };
+showBoard=on=>{ tabHeld=on&&state==='play'; boardSig=''; $('board').hidden=!tabHeld; if(tabHeld) renderBoard(); };
 addEventListener('blur',()=>showBoard(false));
 
 /* ===================== MOBİL KONTROLLER ===================== */
