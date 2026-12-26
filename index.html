@@ -2194,6 +2194,7 @@ function barrierHit(p,d){
 }
 const aim=V3();
 function updateEffects(dt){
+  updateDrum(dt);
   for(const p of [tracers,sparks]) for(const e of p.list) if(e.m.visible){
     if((e.t-=dt)<=0||(p!==tracers&&e.m.position.distanceTo(camera.position)>55)) e.m.visible=false; // uzun izin ortası uzakta olsa da ucu yakın olabilir
     else if(p===tracers){ // tracer glow fade
@@ -2270,7 +2271,7 @@ const gun=(o,boxes,cyls,lz)=>weapons.push({pellets:1,auto:false,climb:.012,zoom:
 gun({name:'SPARK',side:true,size:12,maxRes:48,spread:.008,reload:1.2,kick:.06,sightY:.075,muzzleZ:-.24},
   [[.06,.06,.28,0,.025,-.02,gm2],[.055,.04,.24,0,-.02,0,gm],[.052,.14,.075,0,-.1,.09,gm2],[.008,.02,.01,0,.065,-.15,glow],[.03,.018,.014,0,.064,.1,gm]],[[.028,.05,0,.025,-.18,gm]],.09);
 gun({name:'ARBITER',side:true,size:6,maxRes:24,spread:.006,reload:1.8,kick:.13,climb:.045,sightY:.095,muzzleZ:-.42},
-  [[.065,.08,.16,0,0,.04,gm],[.02,.025,.24,0,.05,-.19,gm],[.056,.15,.08,0,-.1,.13,gWood],[.008,.035,.01,0,.078,-.3,brass]],[[.1,.1,0,-.002,-.02,gm2],[.042,.28,0,.02,-.24,gm2]],.11);
+  [[.065,.112,.09,0,-.012,.075,gm],[.03,.016,.16,0,.046,-.035,gm],[.03,.012,.16,0,-.068,-.035,gm],[.04,.096,.022,0,-.016,-.106,gm],[.02,.025,.24,0,.05,-.19,gm],[.056,.15,.08,0,-.1,.13,gWood],[.008,.035,.01,0,.078,-.3,brass]],[[.042,.28,0,.02,-.24,gm2]],.11);
 gun({name:'DOWNPOUR',auto:true,size:25,maxRes:100,spread:.016,reload:1.5,kick:.035,climb:.007,sightY:.1,muzzleZ:-.55},
   [[.085,.11,.34,0,0,-.02,red],[.05,.2,.07,0,-.14,-.1,gm2],[.05,.1,.06,0,-.1,.12,gm2],[.014,.014,.24,.03,.01,.25,gm],[.06,.1,.03,0,-.01,.38,gm2],[.007,.05,.01,0,.075,-.17,glow]],[[.06,.18,0,0,-.28,gm2],[.03,.1,0,0,-.42,gm]],-.24);
 gun({name:'PINNACLE',size:5,maxRes:20,spread:.06,aimSpread:.01,zoom:.65,reload:2.8,kick:.2,climb:.06,sightY:.14,muzzleZ:-1.05,scope:true},
@@ -2292,12 +2293,10 @@ variant(0,{name:'DOOMSDAY',size:100,maxRes:100,spread:.024,reload:4.5,kick:.055,
 // Ek model detayları: tetik, ray dişleri, kovan penceresi, pimler, namlu halkaları, kompansatör, el kundağı havalandırması
 const DET={};
 function detail(i,o){
-  const {ty,tz,rail,railBase,port,pins=[],muzzle,ribs,magwell,triggerGuard,vent}=o; DET[i]=o;
+  const {ty,tz,rail,railBase,port,pins=[],muzzle,ribs,magwell,vent}=o; DET[i]=o;
   const g=weapons[i].model, P=(...a)=>part(g,...a);
   // Tetik ve tetik koruması
   P(.008,.035,.008,0,ty,tz,brass); P(.012,.006,.07,0,ty-.026,tz,gm); P(.012,.04,.006,0,ty-.008,tz-.035,gm);
-  if(triggerGuard){ const [x,y,z,w,h,d]=triggerGuard;
-    for(const k of [-1,1]) P(w,h,d,k*x*.5,y,z,gm2); }
   // Üst ray sistemi (Mil-Std 1913 profil)
   if(rail) for(let z=rail[1];z<rail[2];z+=.024){
     P(.038,.008,.014,0,rail[0],z,gm2); P(.028,.004,.01,0,rail[0]+.006,z,matSteel); P(.034,.006,.006,0,rail[0]-.002,z,gm); }
@@ -2317,14 +2316,37 @@ function detail(i,o){
     P(w,h,d,0,y,z,gm2); P(w*.8,h*.6,d*.6,0,y+.002,z-.001,matDarkSteel); }
   if(ribs) for(let n=0;n<4;n++) P(ribs[3],.006,ribs[4],0,ribs[0]-n*.025,ribs[1]-n*ribs[2],gm);
 }
-detail(0,{ty:-.062,tz:.03,rail:[.074,-.3,.2],railBase:.036,port:[.045,.015,-.02],pins:[[.045,-.025,.08],[.045,-.025,-.12],[.041,0,-.42]],muzzle:[.012,-.86,.056],ribs:[-.12,-.085,.009,.062,.096],triggerGuard:[.02,-.075,.24,.004,.02],vent:[.039,-.004,-.42,6,.028]});
-detail(1,{ty:-.072,tz:.06,rail:[.068,-.06,.16],railBase:.055,port:[.05,.01,.03],pins:[[.05,-.03,.13],[.05,-.03,-.09]],muzzle:[.028,-.765,.07],triggerGuard:[.025,-.068,.24,.005,.018]});
+detail(0,{ty:-.062,tz:.03,rail:[.074,-.3,.2],railBase:.036,port:[.045,.015,-.02],pins:[[.045,-.025,.08],[.045,-.025,-.12],[.041,0,-.42]],muzzle:[.012,-.86,.056],ribs:[-.12,-.085,.009,.062,.096],vent:[.039,-.004,-.42,6,.028]});
+detail(1,{ty:-.072,tz:.06,rail:[.068,-.06,.16],railBase:.055,port:[.05,.01,.03],pins:[[.05,-.03,.13],[.05,-.03,-.09]],muzzle:[.028,-.765,.07]});
 for(let n=0;n<7;n++) cyl(weapons[1].model,.102,.008,0,-.036,-.42+n*.027,gm2);
-detail(2,{ty:-.045,tz:.04,port:[.032,.03,-.03],pins:[[.031,-.02,.05]],muzzle:[.025,-.205,.036],ribs:[-.07,.082,-.004,.058,.08],triggerGuard:[.016,-.042,.18,.003,.016]});
+detail(2,{ty:-.045,tz:.04,port:[.032,.03,-.03],pins:[[.031,-.02,.05]],muzzle:[.025,-.205,.036],ribs:[-.07,.082,-.004,.058,.08]});
 for(let n=0;n<5;n++) part(weapons[2].model,.064,.044,.006,0,.027,.05+n*.014,gm);
-detail(3,{ty:-.052,tz:.05,pins:[[.035,0,.09],[.03,-.09,.13]],muzzle:[.02,-.385,.05],triggerGuard:[.018,-.05,.2,.004,.015]});
-detail(4,{ty:-.062,tz:.03,rail:[.062,-.12,.14],railBase:.052,port:[.045,.01,-.04],pins:[[.045,-.03,.08],[.045,-.03,-.16]],muzzle:[0,-.46,.045],ribs:[-.15,-.1,0,.056,.076],triggerGuard:[.02,-.07,.22,.004,.018],vent:[.03,0,-.34,5,.026]});
+detail(3,{ty:-.052,tz:.05,pins:[[.035,0,.09],[.03,-.09,.13]],muzzle:[.02,-.385,.05]});
+detail(4,{ty:-.062,tz:.03,rail:[.062,-.12,.14],railBase:.052,port:[.045,.01,-.04],pins:[[.045,-.03,.08],[.045,-.03,-.16]],muzzle:[0,-.46,.045],ribs:[-.15,-.1,0,.056,.076],vent:[.03,0,-.34,5,.026]});
 detail(5,{ty:-.075,tz:-.04,port:[.047,.012,.06],pins:[[.047,-.03,.17],[.047,-.03,-.18]],muzzle:[.01,-1.04,.074]});
+// ARBITER topu: 6 yuvalı döner silindir. Üstteki yuva namluyla aynı hizada; arkadaki boşluktan kovan dipleri görünür
+const drum=new THREE.Group(); drum.name='top';
+{ const L=.11;
+  drum.position.set(0,-.012,-.04); weapons[3].model.add(drum);
+  cyl(drum,.1,L,0,0,0,matSteel); cyl(drum,.016,L+.055,0,0,0,gm2);       // gövde ve mil
+  for(let n=0;n<6;n++){
+    const a=Math.PI/2+n*Math.PI/3, b=a+Math.PI/6;
+    const x=Math.cos(a)*.032, y=Math.sin(a)*.032;
+    cyl(drum,.027,.006,x,y,L/2+.002,brass); cyl(drum,.01,.002,x,y,L/2+.006,matDarkSteel);   // kovan dibi ve kapsül
+    cyl(drum,.022,.004,x,y,-L/2-.001,gm2);                                // ön ağız
+    part(drum,.017,.005,.072,Math.cos(b)*.049,Math.sin(b)*.049,-.016,matDarkSteel).rotation.z=b-Math.PI/2;   // yiv
+  }
+}
+// Her atışta bir yuva (60°) döner. Hız eğrisi ortada sivri tepe yapar: sertçe hızlanır, sertçe durur
+const DRUM_S=.2;                                   // dönüş süresi (sn); atış aralığından (.45) kısa
+let drumStep=0, drumT=1;
+function spinDrum(){ drumStep=(drumStep+1)%6; drumT=0; }
+function updateDrum(dt){
+  if(drumT>=1) return;
+  drumT=Math.min(1,drumT+dt/DRUM_S);
+  const k=drumT<.5?8*drumT**4:1-8*(1-drumT)**4;
+  drum.rotation.z=(drumStep-1+k)*Math.PI/3;
+}
 for(const z of [-.175,.165]) cyl(weapons[5].model,.096,.014,0,.14,z,brass);
 part(weapons[5].model,.075,.016,.016,.08,.02,.1,gm2); part(weapons[5].model,.03,.03,.03,.12,.01,.1,gm);
 // Komando bıçağı: testere sırtlı, ok delikli geniş namlu, halkalı balçak, ahşap kabza
@@ -2383,7 +2405,7 @@ gun({name:'WHISPER',side:true,silent:true,size:15,maxRes:45,spread:.004,reload:1
   [[.062,.062,.27,0,.022,-.01,gm],[.056,.036,.23,0,-.022,.005,gm2],[.054,.14,.078,0,-.1,.092,gm2],[.058,.02,.086,0,-.175,.1,gm],[.01,.018,.012,0,.062,-.13,glow],[.012,.018,.016,-.016,.061,.11,gm2],[.012,.018,.016,.016,.061,.11,gm2],[.004,.016,.2,.033,.024,-.01,glow],[.004,.016,.2,-.033,.024,-.01,glow]],
   [[.056,.252,0,.022,-.264,gm2],[.06,.014,0,.022,-.16,gm],[.06,.014,0,.022,-.38,gm]],.092);
 const WHISPER=weapons.length-1;
-detail(WHISPER,{ty:-.047,tz:.04,port:[.032,.03,.02],pins:[[.031,-.02,.06]],triggerGuard:[.016,-.045,.18,.003,.014]});
+detail(WHISPER,{ty:-.047,tz:.04,port:[.032,.03,.02],pins:[[.031,-.02,.06]]});
 for(const [i,b] of [[6,2],[7,4],[8,1],[9,0],[10,5],[11,0],[12,0]]) detail(i,{...DET[b],muzzle:null});
 { const g=weapons[9].model, P=(...a)=>part(g,...a), lens=basic(0x55e0ff);
   cyl(g,.082,.05,0,.135,-.14,gm2); cyl(g,.076,.045,0,.135,.12,gm2); cyl(g,.06,.004,0,.135,-.167,lens);
@@ -3239,7 +3261,7 @@ function addDrop(d,mine,from){
   const w=weapons[d.w];
   if(drops.has(d.id)||!w||w.melee||![d.x,d.y,d.z].every(Number.isFinite)) return;
   const m=w.model.clone();
-  for(const c of [...m.children]) if(c.isGroup||c.material===glove) m.remove(c); // eller yerde görünmesin
+  for(const c of [...m.children]) if((c.isGroup&&c.name!=='top')||c.material===glove) m.remove(c); // eller yerde görünmesin
   m.position.set(d.x,d.y+.08,d.z); m.rotation.set(0,d.id*2.4,Math.PI/2); m.visible=true; scene.add(m);
   const now=performance.now(), o={...d,m,at:now+500,skip:!!mine,from:from?{...from,t0:now,ms:throwMs(from,d)}:null};
   drops.set(d.id,o);
@@ -3456,10 +3478,10 @@ function updateNades(dt){
 }
 
 function card(i){
-  const armor=i<0, w=weapons[i], price=i===-1?ARMOR:i===-2?ARMOR/2:w.price;
+  const armor=i<0, w=weapons[i], price=i===-1?ARMOR:i===-2?(keptHalf()?0:ARMOR/2):w.price;
   const have=i===-1?player.armor>=50:i===-2?player.armor>=25&&player.armor<50:i===primary||i===sidearm;
   const b=document.createElement('button'); b.className='item'+(have?' have':'');
-  const off=(i===-2&&player.armor>=50)||(!have&&!cheats.para&&credits+slotRefund(i)<price);
+  const off=(i===-2&&player.armor>=50&&!armorPaid())||(!have&&!cheats.para&&credits+slotRefund(i)<price);
   // istenebilen silah parası yetmese de tıklanabilir kalır (yalnızca soluk görünür)
   if(!armor&&w.price>0){ if(off) b.classList.add('off'); if(myWant()===i) b.classList.add('want'); } else b.disabled=off;
   if(!armor&&w.price>0) b.onwant=()=>requestGun(i); b.oncontextmenu=()=>sell(i); b.onclick=()=>{ if(!have) buy(i,price); };
@@ -3509,6 +3531,7 @@ function buy(i,c){
   if(pending) return;
   const back=slotRefund(i);
   if(phase!=='buy') return;
+  if(i===-2&&keptHalf()){ sell(-1); return; } // elde zaten yarım zırh vardı: tam zırhı geri satmak yeter
   if(i>=0&&shopStart&&shopStart[slotOf(i)]===i){ const o=curIn(slotOf(i)); if(o!==i) sell(o); return; }
   if(!cheats.para&&credits+back<c) return;
   if(!cheats.para) credits+=back-c;
@@ -3537,6 +3560,8 @@ function canSell(i){
 }
 // bu turda zırha ödenen para (alımlar zırhı tam 25 ya da 50 yapar)
 const armorPaid=()=>shopStart&&player.armor>shopStart.armor?(player.armor>=50?ARMOR:ARMOR/2):0;
+// bu turda tam zırh alındı ve tur başında zaten yarım (ya da daha fazla) zırh vardı
+const keptHalf=()=>armorPaid()>0&&player.armor>=50&&shopStart.armor>=25;
 const slotRefund=i=>{ if(i<0) return armorPaid(); const c=curIn(slotOf(i)); return c!==null&&!isGift(c)&&canSell(c)?weapons[c].price:0; }; // hediyenin parası bana dönmez
 function sell(i){
   if(phase!=='buy'||pending||!canSell(i)) return;
@@ -3665,6 +3690,7 @@ function shoot(heavy){
   }
   fireLock=.3;
   if(!cheats.mermi) w.mag--; cooldown=w.rate; if(phase==='fight') stats.shots++; sfx[w.silent?'ghost':feelOf(w).snd](); hear(w.silent?'walk':'shot');
+  if(w.name==='ARBITER') spinDrum();
   // isabet: dururken keskin; yürürken, koşarken ve havadayken dağılır
   if(spray.n<.5) spray.yon=Math.random()<.5?-1:1;
   const hiz=Math.max(0,Math.hypot(player.vel.x,player.vel.z)-1), shotgun=w.pellets>1;
@@ -4485,9 +4511,13 @@ function connect(msg){
     try{ onNet(JSON.parse(e.data)); }catch(err){ console.warn('Ağ mesajı işlenemedi',err); }
   };
 }
+// sunucu odayı kapanışı beklemeden hemen boşaltsın
+function sayLeave(s){ if(s.readyState===1) s.send(JSON.stringify({t:'leave'})); }
+// sekme kapanırken ya da sayfa yenilenirken de haber ver; ws bırakılmaz ki sayfa geri gelirse onclose toparlasın
+addEventListener('pagehide',()=>{ if(ws){ sayLeave(ws); ws.close(); } });
 function leaveRoom(){
   hideWin();
-  const s=ws; ws=null; if(s) s.close();
+  const s=ws; ws=null; if(s){ sayLeave(s); s.close(); }
   for(const e of ents.values()) if(e.g) removeEnt(e.g);
   ents.clear(); myId=hostId=0; online=playing=dead=died=false; netPhase=''; mid=0; result=null;
   setBuy(false,false); setBarriers(false); $('timer').textContent='';
@@ -5193,7 +5223,7 @@ tick=function(dt){
 };
 let specId=0, specDir=0, spec=null, specKick=0, specFlash=0, specAds=0, specHp=0;
 specStep=d=>{ specDir=d; };
-function specShot(id){ if(spec&&spec.id===id){ specKick=.06; specFlash=.05; } }
+function specShot(id){ if(spec&&spec.id===id){ specKick=.06; specFlash=.05; if(spec.w===3) spinDrum(); } }
 // ölünce kamerayı hayattaki bir takım arkadaşına bağlar
 function followMate(){
   if(!online||player.hp>0||!dead||(deathT>0&&deathT<CINE)) return;
