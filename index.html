@@ -286,19 +286,30 @@
   #touch.custom :is(#tSys,#tSlots) [hidden]{display:flex!important;visibility:hidden}
   /* bekleme sineması */
   #cine{position:fixed;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:28px 16px 16px;font-family:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif;color:#fff;text-shadow:0 1px 4px #000;text-align:center}
+  #lockWait{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;letter-spacing:2px;text-shadow:0 1px 4px #000}
+  #lockWait[hidden]{display:none}
+  #lockWait i{width:36px;height:36px;border:4px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:lockSpin .8s linear infinite}
+  @keyframes lockSpin{to{transform:rotate(360deg)}}
   #cine[hidden]{display:none}
+  #cine{background:rgba(0,0,0,.5)} /* sinematiğin üstünde sabit %50 siyah katman */
   #cine>:not(#cineVeil){position:relative}
   #cineVeil{position:absolute;inset:0;background:#000}
   #cineInfo h2{margin:0;font-size:28px;letter-spacing:6px}
-  #cineMap{font-size:13px;letter-spacing:6px;color:#ffd27a;margin-top:6px}
-  #cineList{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(640px,100%);margin-top:auto;text-align:left}
-  #cineList>div{background:#10151cd9;padding:8px 12px;border-top:3px solid #5ff0c8;align-self:start}
-  #cineList>.enemy{border-color:#ff6b4f}
-  #cineList h3{display:flex;justify-content:space-between;font-size:12px;letter-spacing:4px;margin-bottom:4px}
-  .cineRow{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #ffffff18;font-size:13px}
+  #cineList{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:min(820px,100%);margin:auto 0;text-align:left}
+  #cineList>div{background:#10151cf2;padding:18px 20px;border:2px solid #5ff0c8;border-top-width:6px;border-radius:10px;align-self:stretch;box-shadow:0 12px 40px #000a,0 0 28px #5ff0c844}
+  #cineList>.enemy{border-color:#ff6b4f;box-shadow:0 12px 40px #000a,0 0 28px #ff6b4f44}
+  #cineList h3{display:flex;justify-content:space-between;align-items:center;font-size:18px;letter-spacing:4px;margin:0 0 12px}
+  #cineList h3 b{font-size:24px;letter-spacing:2px}
+  .cineRow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;background:#ffffff12;border-left:4px solid #6fe39a;border-radius:4px;font-size:18px;font-weight:700}
+  .cineRow.no{border-left-color:#ffb14a}
   .cineRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cineRow small{opacity:.6}
-  .cineRow em{flex:none;font-style:normal;font-size:11px;letter-spacing:2px}
-  .cineRow.ok em{color:#6fe39a}.cineRow.no em{color:#ffb14a}
+  .cineRow em{flex:none;font-style:normal;font-size:13px;letter-spacing:2px;padding:4px 10px;border-radius:4px;text-shadow:none}
+  .cineRow.ok em{background:#6fe39a;color:#08210f}.cineRow.no em{background:#ffb14a;color:#2a1600}
+  @media (max-height:560px),(max-width:560px){
+    #cine{padding-top:12px;gap:6px}#cineInfo h2{font-size:18px;letter-spacing:3px}
+    #cineList{gap:8px}#cineList>div{padding:8px}#cineList h3{font-size:12px;letter-spacing:2px;margin-bottom:4px}#cineList h3 b{font-size:14px}
+    .cineRow{margin-top:3px;padding:3px 6px;font-size:12px;gap:4px}.cineRow em{font-size:9px;letter-spacing:0;padding:2px 4px}
+  }
   #cineHint{font-size:12px;opacity:.7}
   body.cine #hud,body:has(.screen:not(.hidden)) #cine{visibility:hidden}
   body.cine #touch>:not(#tSys),body.cine #tSys>:not(#tLobby,#tPause,#tChat){display:none!important}
@@ -3872,7 +3883,7 @@ function updateSpray(w,dt){
   const [x,y]=w.melee?[0,0]:pattern(w,spray.n), a=Math.min(1,dt*16);
   spray.x+=(x-spray.x)*a; spray.y+=(y-spray.y)*a;
 }
-let stats={}, lastKill=null, deathT=0, shakeT=0;
+let stats={}, lastKill=null, deathT=0, deathAt=0, shakeT=0;
 function resetStats(){ stats={k:0,d:0,fk:0,hs:0,shots:0,hits:0,dealt:0,taken:0}; }
 function popup(cls,text,x,y){
   const e=document.createElement('div'); e.className=cls; e.textContent=text;
@@ -4356,15 +4367,33 @@ if(!MOBILE){
 
 /* ===================== GİRDİ / AKIŞ ===================== */
 const canvas=renderer.domElement;
-let unlocked=false, everLocked=false, freeLook=false, lastX=null, lastY=null, dirty=true;
-function lock(resume){
-  unlocked=false;
+let unlocked=false, everLocked=false, freeLook=false, lastX=null, lastY=null, dirty=true, lockTimer=0;
+document.body.insertAdjacentHTML('beforeend','<div id="lockWait" hidden><i></i><span>Fare kilitleniyor...</span></div>');
+// kilit beklenirken katman açık, tuşlar ve fare oyuna iletilmez
+function lockWaiting(on){
+  $('lockWait').hidden=!on;
+  if(on){ for(const k in keys) keys[k]=false; firing=aiming=alt=holding=false; queued=0; }
+}
+for(const type of ['keydown','mousedown','wheel','touchstart']) window.addEventListener(type,e=>{
+  if($('lockWait').hidden) return;
+  if(e.code==='Escape'){ clearTimeout(lockTimer); lockWaiting(false); return; } // Esc: beklemeyi bırak
+  e.preventDefault(); e.stopImmediatePropagation();
+},{capture:true,passive:false});
+function lock(resume,tries=0){
+  clearTimeout(lockTimer); unlocked=false; if(!tries) lockWaiting(false);
   if(MOBILE||freeLook) return;
   const fail=()=>{
     // Bazı önizleme pencereleri fare kilidine izin vermez: serbest bakış moduna geç
     if(!everLocked){ freeLook=true; tip('Fare kilidi yok: serbest bakış modu ('+kn('pause')+': duraklat)'); tipT=5; }
-    else if(resume){ pauseGame(); showError('Fare kilitlenemedi. Bir saniye sonra DEVAM ET düğmesine tekrar bas.'); }
-    else { tip('Fareyi kilitlemek için oyuna tıkla'); tipT=3; }
+    // Esc'ten hemen sonra tarayıcı ~1 sn kilide izin vermez: hata göstermeden kendimiz yeniden deneriz
+    else if(resume&&tries<10){
+      lockWaiting(true);
+      lockTimer=setTimeout(()=>{
+        if(state==='play'&&!unlocked&&!buyOpen&&document.pointerLockElement!==canvas) lock(true,tries+1);
+        else lockWaiting(false);
+      },250);
+    }
+    else { lockWaiting(false); tip('Fareyi kilitlemek için oyuna tıkla'); tipT=3; }
   };
   try{
     if(!canvas.requestPointerLock) return fail();
@@ -4400,7 +4429,7 @@ $('againBtn').onclick=()=>{ newMatch(); play(); };
 $('resumeBtn').onclick=play;
 document.querySelectorAll('.toMenu').forEach(b=>b.onclick=toMenu);
 document.addEventListener('pointerlockchange',()=>{
-  if(document.pointerLockElement===canvas){ everLocked=true; freeLook=false; }
+  if(document.pointerLockElement===canvas){ everLocked=true; freeLook=false; clearTimeout(lockTimer); lockWaiting(false); }
   else {
     firing=aiming=alt=false; queued=0; vcur.hidden=true;
     if(unlocked) return;
@@ -4829,7 +4858,7 @@ function leaveRoom(){
 
 /* ---- Bekleme sineması: üç haritadan rastgele çekimler + oyuncu hazır listesi ---- */
 document.body.insertAdjacentHTML('beforeend',`<div id="cine" hidden><div id="cineVeil"></div>
-  <div id="cineInfo"><h2>OYUNCULAR BEKLENİYOR…</h2><p id="cineMap"></p></div>
+  <div id="cineInfo"><h2>OYUNCULAR BEKLENİYOR…</h2></div>
   <div id="cineList"></div><p id="cineHint"></p></div>`);
 const SHOT_S=6, CINE_FADE=.5;
 let shot=null, cineQueue=[], cineSig='';
@@ -4855,7 +4884,7 @@ function nextShot(){
     shot={pos:k=>at(a+dir*k*.2,r*(1-.3*k),r*.8*(1-.15*k)).add(eye),look:()=>eye};
   }
   Object.assign(shot,{map,t:0});
-  $('cineMap').textContent=MAPS[map].name.toLocaleUpperCase('tr');
+  
 }
 function drawReady(){
   const list=[...ents.values()], mine=me()?.team||1;
@@ -5241,7 +5270,11 @@ function onMatchEnd(m){
     sub:(result.winner===1?'MAVİ':'KIRMIZI')+' TAKIM KAZANDI  ·  '+myScore+' — '+foeScore,
     players:champs,mvpId:result.mvp?.id};
   clearTimeout(winDelay);
-  winDelay=setTimeout(()=>{ winDelay=0; freeMouse(); setBuy(false,false); closeChat(); showWin(screen,toLobby); },WIN_DELAY_MS);
+  const openWin=()=>{
+    if(dead&&deathT>0&&deathT<CINE){ winDelay=setTimeout(openWin,100); return; } // önce ölüm animasyonu bitsin
+    winDelay=0; freeMouse(); setBuy(false,false); closeChat(); showWin(screen,toLobby);
+  };
+  winDelay=setTimeout(openWin,WIN_DELAY_MS);
 }
 
 /* ---- Bot yapay zekâsı (yalnızca oda kurucusunda çalışır) ---- */
@@ -5580,6 +5613,8 @@ const botTick=tick;
 tick=function(dt){
   if(!online) return botTick(dt);
   shakeT=Math.max(0,shakeT-dt); if(deathT>0) deathT+=dt;
+  // düşük FPS'te animasyon sunucu saatinin gerisinde kalmasın: en geç ~3,6 sn'de biter
+  if(deathT>0&&dead) deathT=Math.max(deathT,(performance.now()-deathAt)/1000-1);
   if(phase==='buy'){
     barrierTime.value+=dt;
     phaseT=Math.max(0,(buyEnds-performance.now())/1000); // duraklatılsa da sayaç sunucuyla uyumlu kalır
@@ -5685,7 +5720,7 @@ const botEndRound=endRound;
 endRound=function(won){
   if(!online) return botEndRound(won);
   if(dead||player.hp>0) return;
-  dead=died=true; firing=aiming=alt=false; deathT=.001; setBuy(false,false);
+  dead=died=true; firing=aiming=alt=false; deathT=.001; deathAt=performance.now(); setBuy(false,false);
   send(myState('state'));
   send({t:'die',guns:player.pos.y<-1?[]:loadout(player.pos,player.yaw,[primary,sidearm]),seq:gotSeq,by:lastBy,name:lastKill?.name??'?',head:!!lastKill?.head});
   lastKill=null;
