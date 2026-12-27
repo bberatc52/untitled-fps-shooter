@@ -2765,11 +2765,9 @@ const foeGun=()=>weapons[foe.primary??foe.sidearm];
   nisan('uzunNisan',uzun,[-.12,-.21,.31],[-.07,-.17,.57],AIM_LONG);
   nisan('kisaNisan',kisa,[-.07,-.11,.53],[.01,-.13,.55],AIM_SHORT).forEach(o=>o.userData.short=true);
   torso.getObjectByName('kisa').visible=false;
-  // bıçak duruşu: sağ elde bıçak (kabza, balçak, namlu, uç), sol el önde korumada
-  const celik=lam({color:0xc8d2dc});
-  hold('bicak',[[.05,.06,.14,-.2,-.19,.42,vest],[.04,.15,.03,-.2,-.19,.505,dark],[.022,.085,.3,-.2,-.18,.67,celik],[.02,.045,.09,-.2,-.16,.86,celik]],[-.2,-.2,.42],[.12,-.08,.36])
-    .forEach(o=>delete o.userData.gun); // silah kaplaması bıçağa uygulanmaz
-  { const r=torso.getObjectByName('bicak'), sag=new THREE.Group(), omuz=new THREE.Group(); sag.name='sag'; omuz.position.set(.36,0,0);
+  // bıçak duruşu: sol el önde korumada; bıçağın modeli desenler hazırlandıktan sonra eklenir
+  hold('bicak',[],[-.2,-.2,.42],[.12,-.08,.36]);
+  { const r=torso.getObjectByName('bicak'), sag=new THREE.Group(), omuz=new THREE.Group(); sag.name='sag'; omuz.name='omuz'; omuz.position.set(.36,0,0);
     for(const o of [...r.children]) if(o.name!=='sol') omuz.add(o);
     sag.position.set(-.36,0,0); sag.add(omuz); r.add(sag); r.visible=false; }
   const shade=new THREE.Mesh(new THREE.CircleGeometry(.45,12), new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));
@@ -4443,13 +4441,19 @@ function worldSkin(k,base){
 const skinOf=k=>Object.hasOwn(THEMES,k)?k:'std';
 // gövdenin elindeki silah; std eski düz malzemeleri geri getirir
 const gunBase=foe.gun.map(o=>o.material); // iki duruş aynı parça sırasını ve malzemeyi kullanır
-function bodySkin(g,k){ g.traverse(o=>{ const i=o.userData.gun;
+function bodySkin(g,k){ g.traverse(o=>{ const i=o.userData.gun, b=o.userData.knife;
+  if(b!==undefined) o.material=worldSkin(k,themeMats[b]);
   if(i!==undefined) o.material=k==='std'?gunBase[i]:worldSkin(k,i?matSteel:gm2); }); }
 // desen parçalar arasında kesilmesin diye her köşenin silah içindeki konumu saklanır
 for(const root of [...wScene.children,foe.g]) root.traverse(o=>{ if(!o.isMesh||!(themeMats.includes(o.material)||o.userData.gun!==undefined)) return;
   const M=new THREE.Matrix4(); for(let n=o;n!==root;n=n.parent){ n.updateMatrix(); M.premultiply(n.matrix); }
   const geo=o.geometry.clone(), p=geo.attributes.position.clone().applyMatrix4(M), nr=geo.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M));
   geo.setAttribute('aSkin',p); geo.setAttribute('aSkinN',nr); o.geometry=geo; });
+{ const k=weapons[KNIFE].model.children[0].clone(true), olcek=1.5; // ölçek: karakterin eline göre
+  k.scale.setScalar(olcek); k.rotation.set(-.6,Math.PI,.35); // uç ileri-yukarı
+  k.position.set(-.2,-.2,.42).sub(V3(0,0,.05).multiplyScalar(olcek).applyEuler(k.rotation)); // kabza sağ elde
+  k.traverse(o=>{ const i=themeMats.indexOf(o.material); if(i<0) return; o.userData.knife=i; o.material=worldSkin('std',o.material); });
+  foe.g.getObjectByName('bicak').getObjectByName('omuz').add(k); }
 let shownSkin='std';
 function showSkin(k){ shownSkin=k; const t=THEMES[k], on=k!=='std', s=on?skinCanvas(k):null;
   skinU.skinOn.value=on?1:0; skinU.skinMap.value=s&&s.tex; skinU.skinGlow.value=on?t[3]:0;
