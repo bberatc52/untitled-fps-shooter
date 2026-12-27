@@ -2739,7 +2739,7 @@ const foeGun=()=>weapons[foe.primary??foe.sidearm];
     const f=new THREE.Group(); f.position.set(0,-.3,0); f.rotation.set(-.85,x<0?.8:-.1,0); a.add(f);
     add(.12,.3,.13,0,-.13,0,body,f); add(.13,.11,.14,0,-.31,0,dark,f);
   }
-  add(.11,.15,.5,.24,1.14,.4,dark); add(.06,.06,.34,.24,1.16,.8,metal); add(.08,.2,.1,.24,.99,.44,metal); add(.08,.12,.2,.24,1.14,.1,vest);
+  foe.gun=[add(.11,.15,.5,.24,1.14,.4,dark), add(.06,.06,.34,.24,1.16,.8,metal), add(.08,.2,.1,.24,.99,.44,metal), add(.08,.12,.2,.24,1.14,.1,vest)];
   const shade=new THREE.Mesh(new THREE.CircleGeometry(.45,12), new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));
   shade.rotation.x=-Math.PI/2; shade.position.y=.01; foe.g.add(shade);
   scene.add(foe.g);
@@ -3161,6 +3161,7 @@ function showWin({title,sub,players,mvpId},done){
   const actors=list.map((p,i)=>{
     const rank=Math.ceil(i/2), side=i%2?-1:1, mvp=i===0;
     const {g,upper}=winModel(p.team), y=mvp?.25:0, yaw=mvp?.31:-side*.3; // MVP ~18° yana dönük
+    bodySkin(upper,p.name==='SEN'||(netOn()&&p.id===myId)?look.theme:skinOf(ents.get(p.id)?.sk));
     g.position.set(mvp?0:side*(.6+rank*.95), y, mvp?.7:-rank*.45);
     g.rotation.y=yaw; winScene.add(g);
     // MVP adı alttaki kartta yazar; baş üstü etiketi yalnızca takım arkadaşlarında
@@ -3480,11 +3481,12 @@ function flyDrop(d,now){
   d.m.rotation.set(-.5*Math.sin(Math.PI*k), f.yaw+turn*run, Math.PI/2*run);
   if(b===1) d.from=null;
 }
-function addDrop(d,mine,from){
+function addDrop(d,mine,from,sk){
   const w=weapons[d.w];
   if(drops.has(d.id)||!w||w.melee||![d.x,d.y,d.z].every(Number.isFinite)) return;
   const m=w.model.clone();
   for(const c of [...m.children]) if((c.isGroup&&c.name!=='top')||c.material===glove) m.remove(c); // eller yerde görünmesin
+  const dk=mine?look.theme:skinOf(sk); m.traverse(o=>{ if(themeMats.includes(o.material)) o.material=worldSkin(dk,o.material); });
   m.position.set(d.x,d.y+.08,d.z); m.rotation.set(0,d.id*2.4,Math.PI/2); m.visible=true; scene.add(m);
   const now=performance.now(), o={...d,m,at:now+500,skip:!!mine,from:from?{...from,t0:now,ms:throwMs(from,d)}:null};
   drops.set(d.id,o);
@@ -4119,7 +4121,7 @@ function updateDeath(){
   $('fade').style.opacity=dead?smooth((deathT-1.1)/1.4):0;
   if(!dead) return;
   if(!body){ body=foe.g.clone(true); body.traverse(o=>{ if(o.material===foe.mat) o.material=bodyMat; }); body.rotation.order='YXZ'; scene.add(body); }
-  bodyMat.color.copy(armMat.color);
+  bodyMat.color.copy(armMat.color); if(body.userData.sk!==look.theme){ body.userData.sk=look.theme; bodySkin(body,look.theme); }
   // kamera yumuşak kalkar ve yumuşak durur; gövde ayrı bir eğriyle devrilir
   const u=smooth(deathT/CINE), fall=fallK(deathT);
   body.visible=deathT>.3&&player.pos.y>-1; body.position.copy(player.pos); body.position.y+=.2*fall; body.rotation.set(-Math.PI/2*fall,player.yaw+Math.PI,0);
@@ -4330,8 +4332,8 @@ weapons[KNIFE].model.traverse(o=>{ const m=o.material; if(o.isMesh&&m.isMeshStan
 const skinDims=new Map([[gm,1],[gm2,.6],[matSteel,1],[matDarkSteel,.6],[gWood,.65],[sleeve,.65],[red,.65],[gunAccent,.4]]);
 for(const m of knifeMats) if(!skinDims.has(m)) skinDims.set(m,m.map?.65:1);
 const themeMats=[...skinDims.keys()], themeBase=themeMats.map(m=>[m.metalness,m.roughness]);
-themeMats.forEach(m=>{ const dim={value:skinDims.get(m)};
-  m.onBeforeCompile=sh=>{ addSSS(sh,.45); Object.assign(sh.uniforms,skinU,{skinDim:dim});
+function skinShader(m,u,d){ const dim={value:d};
+  m.onBeforeCompile=sh=>{ addSSS(sh,.45); Object.assign(sh.uniforms,u,{skinDim:dim});
     sh.vertexShader='attribute vec3 aSkin,aSkinN;\nvarying vec3 vSkin,vSkinN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSkin=aSkin; vSkinN=aSkinN;');
     sh.fragmentShader='uniform float skinOn,skinGlow,skinDim;\nuniform sampler2D skinMap;\nvarying vec3 vSkin,vSkinN;\n'+sh.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
@@ -4340,17 +4342,37 @@ themeMats.forEach(m=>{ const dim={value:skinDims.get(m)};
       diffuseColor.rgb=mix(diffuseColor.rgb,skinC*skinDim,skinOn);`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       totalEmissiveRadiance+=skinC*skinGlow*skinDim*smoothstep(.12,.7,max(skinC.r,max(skinC.g,skinC.b)));`); };
-  m.customProgramCacheKey=()=>'skin'; });
+  m.customProgramCacheKey=()=>'skin'; }
+// başkalarının silahları için dokunulmamış kopyalar (ilk kaplama uygulanmadan alınır)
+const plainMats=new Map(themeMats.map(m=>[m,m.clone()]));
+themeMats.forEach(m=>skinShader(m,skinU,skinDims.get(m)));
+const worldMats=new Map();
+// herkesin yerdeki ve elindeki silahı kendi kaplamasıyla çizilir
+function worldSkin(k,base){
+  if(k==='std') return plainMats.get(base)??base;
+  const d=skinDims.get(base)??1, key=k+d; let m=worldMats.get(key);
+  if(!m){ const t=THEMES[k]; m=new THREE.MeshStandardMaterial({metalness:t[1],roughness:t[2]});
+    skinShader(m,{skinOn:{value:1},skinMap:{value:skinCanvas(k).tex},skinGlow:{value:t[3]}},d); worldMats.set(key,m); }
+  return m; }
+const skinOf=k=>Object.hasOwn(THEMES,k)?k:'std';
+// gövdenin elindeki silah; std eski düz malzemeleri geri getirir
+const gunBase=foe.gun.map(o=>o.material);
+function bodySkin(g,k){ for(const o of g.children.concat(g.children.flatMap(c=>c.children))){ const i=o.userData.gun;
+  if(i!==undefined) o.material=k==='std'?gunBase[i]:worldSkin(k,i?matSteel:gm2); } }
 // desen parçalar arasında kesilmesin diye her köşenin silah içindeki konumu saklanır
-for(const root of wScene.children) root.traverse(o=>{ if(!o.isMesh||!themeMats.includes(o.material)) return;
+foe.gun.forEach((o,i)=>o.userData.gun=i);
+for(const root of [...wScene.children,foe.g]) root.traverse(o=>{ if(!o.isMesh||!(themeMats.includes(o.material)||o.userData.gun!==undefined)) return;
   const M=new THREE.Matrix4(); for(let n=o;n!==root;n=n.parent){ n.updateMatrix(); M.premultiply(n.matrix); }
   const geo=o.geometry.clone(), p=geo.attributes.position.clone().applyMatrix4(M), nr=geo.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M));
   geo.setAttribute('aSkin',p); geo.setAttribute('aSkinN',nr); o.geometry=geo; });
-function applyTheme(){ const t=THEMES[look.theme], on=look.theme!=='std', s=on?skinCanvas(look.theme):null;
+let shownSkin='std';
+function showSkin(k){ shownSkin=k; const t=THEMES[k], on=k!=='std', s=on?skinCanvas(k):null;
   skinU.skinOn.value=on?1:0; skinU.skinMap.value=s&&s.tex; skinU.skinGlow.value=on?t[3]:0;
   themeMats.forEach((m,i)=>{ if(!m.isMeshStandardMaterial) return; m.metalness=on?t[1]:themeBase[i][0]; m.roughness=on?t[2]:themeBase[i][1]; });
   gunAccent.emissive.setHex(on?0:0x2a1c00);
   for(const [v,c] of [['--ring',t[4]],['--edge',t[5]]]) c?$('scope').style.setProperty(v,c):$('scope').style.removeProperty(v);
+}
+function applyTheme(){ showSkin(look.theme);
   for(const n of document.querySelectorAll('[data-skin]')) n.classList.toggle('on',n.dataset.skin===look.theme);
 }
 for(const [k,t] of Object.entries(THEMES)){
@@ -5301,13 +5323,13 @@ function onNet(m){
     if(!e||![m.x,m.y,m.z,m.yaw,m.pitch,m.hp].every(Number.isFinite)) return;
     if(!e.live) e.fresh=true;
     Object.assign(e,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,hp:m.hp,armor:+m.ar||0,live:true,
-      w:weapons[m.w]?m.w:0,c:+m.c||0,a:!!m.a,r:clamp(+m.r||0,0,1),n:Number.isFinite(m.n)?m.n:null,
+      sk:skinOf(m.sk),w:weapons[m.w]?m.w:0,c:+m.c||0,a:!!m.a,r:clamp(+m.r||0,0,1),n:Number.isFinite(m.n)?m.n:null,
       res:Number.isFinite(m.res)?m.res:null,nd:Array.isArray(m.nd)?m.nd.map(v=>+v||0):null,ns:NADES[m.ns]?m.ns:null});
     if(e.bot&&m.eco) e.eco=readEco(m.eco);
   }
   else if(!online) return;
   else if(m.t==='dropped'){
-    addDrop(m.d,m.by===myId,handsOf(m.by));
+    addDrop(m.d,m.by===myId,handsOf(m.by),ents.get(m.by)?.sk);
     if(m.by===myId&&!dead){ pending=null; releaseGun(m.d.w); } // hayattayken gelen: G ile bırakma onayı
   }
   else if(m.t==='drop_fail') pending=null;
@@ -5322,7 +5344,7 @@ function onNet(m){
   }
   else if(m.t==='pickup_fail') pending=null;
   else if(m.t==='picked'){
-    removeDrop(m.d.id); if(m.swap) addDrop(m.swap,m.by===myId,handsOf(m.by));
+    removeDrop(m.d.id); if(m.swap) addDrop(m.swap,m.by===myId,handsOf(m.by),ents.get(m.by)?.sk);
     if(m.by===myId){ pending=null; gotSeq=m.seq; if(!dead) applyPick(m.d); }
   }
   else if(m.t==='nade'){
@@ -5386,7 +5408,7 @@ function spawn(){
 }
 const myState=t=>({t,x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,pitch:player.pitch,hp:player.hp,ar:player.armor,
   w:cur,c:player.crouch,a:aiming?1:0,r:reloadT>0?1-reloadT/weapons[cur].reload:0,n:weapons[cur].mag,
-  res:weapons[cur].res,nd:[inv.he,inv.smoke,inv.flash],ns:nadeSel});
+  res:weapons[cur].res,nd:[inv.he,inv.smoke,inv.flash],ns:nadeSel,sk:look.theme});
 // Yeni maçın temiz başlangıcı. Oda, takımlar, ayarlar ve sohbet korunur; gerisi sıfırlanır.
 // Skor, tur ve envanterin asıl değerleri ardından sunucunun buy_phase mesajıyla gelir.
 function resetMatchState(){
@@ -5824,6 +5846,7 @@ function updateRemotes(dt){
       if(e.stepD>1.9){ e.stepD=0; const s=spatial(V3(p.x,p.y+1.2,p.z)); muffled(s.cut,()=>sfx.foeStep(s.v,s.pan)); }
     }
     e.vp=(e.vp||0)+(e.pitch-(e.vp||0))*k;
+    if(e.g.userData.sk!==e.sk){ e.g.userData.sk=e.sk; bodySkin(e.g,skinOf(e.sk)); }
     const leg=moved>.005?Math.sin(e.walk)*.6:0;
     e.legs[0].rotation.x=leg; e.legs[1].rotation.x=-leg;
     e.flinch=Math.max(0,e.flinch-dt);
@@ -5888,6 +5911,7 @@ updateCamera=function(){
 };
 // izlenen oyuncunun ekranı: silahı, nişangâhı, dürbünü ve göstergeleri (updateWeapon/HUD'dan sonra çalışır)
 function specView(dt){
+  const sk=spec?skinOf(spec.sk):look.theme; if(sk!==shownSkin) showSkin(sk);
   if(!spec) return;
   const e=spec, id=e.w||0, w=weapons[id];
   specKick-=specKick*Math.min(1,dt*11); specFlash-=dt;
