@@ -5026,10 +5026,11 @@ $('nameIn').value=settings.name||'';
 netBtn.onclick=()=>show('mNet');
 $('netBack').onclick=()=>{ leaveRoom(); netStatus(''); show('mMain'); };
 $('netMap').value=settings.map;
-let username='', nameSock=null, nameToken='', nameTimer=0;
+let username='', nameSock=null, nameToken='', nameTimer=0, nameAsked='';
 function claimName(){
   const name=$('nameIn').value.trim();
   if(!name) return showError('Önce ismini yaz.');
+  nameAsked=name; // bağlantı yeniden kullanılır: cevap ilk değil, en son istenen isimle karşılaştırılmalı
   netStatus('Kullanıcı adı kontrol ediliyor…');
   const ask=()=>nameSock.send(JSON.stringify({t:'set_name',name,token:nameToken}));
   clearTimeout(nameTimer);
@@ -5047,7 +5048,7 @@ function claimName(){
     if(m.t==='name_ok'||m.t==='error') clearTimeout(nameTimer);
     if(m.t==='name_ok'){
       nameToken=m.token;
-      if($('nameIn').value.trim()!==name) return netStatus(''); // bu arada değiştirildi
+      if($('nameIn').value.trim()!==nameAsked) return netStatus(''); // bu arada değiştirildi
       username=m.name; settings.name=username; saveSettings();
       $('nameBtn').textContent='✓ ONAYLANDI'; netStatus('');
     } else if(m.t==='error'){ netStatus(''); showError(m.text); }
