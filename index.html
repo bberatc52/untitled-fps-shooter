@@ -4449,7 +4449,7 @@ for(const root of [...wScene.children,foe.g]) root.traverse(o=>{ if(!o.isMesh||!
   const M=new THREE.Matrix4(); for(let n=o;n!==root;n=n.parent){ n.updateMatrix(); M.premultiply(n.matrix); }
   const geo=o.geometry.clone(), p=geo.attributes.position.clone().applyMatrix4(M), nr=geo.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M));
   geo.setAttribute('aSkin',p); geo.setAttribute('aSkinN',nr); o.geometry=geo; });
-{ const k=weapons[KNIFE].model.children[0].clone(true), olcek=1.5; // ölçek: karakterin eline göre
+{ const k=weapons[KNIFE].model.children[0].clone(true), olcek=1; // ölçek: modelin kendi boyutu
   k.scale.setScalar(olcek); k.rotation.set(-.6,Math.PI,.35); // uç ileri-yukarı
   k.position.set(-.2,-.2,.42).sub(V3(0,0,.05).multiplyScalar(olcek).applyEuler(k.rotation)); // kabza sağ elde
   k.traverse(o=>{ const i=themeMats.indexOf(o.material); if(i<0) return; o.userData.knife=i; o.material=worldSkin('std',o.material); });
