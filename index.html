@@ -2672,7 +2672,7 @@ const CLS={SPARK:'pistol',WHISPER:'pistol',ARBITER:'pistol',THORN:'smg',BUZZ:'sm
   BREACHER:'shotgun',CYCLONE:'shotgun',FALCON:'sniper',PINNACLE:'sniper',SLEDGE:'heavy',DOOMSDAY:'heavy'};
 const feelOf=w=>FEEL[CLS[w.name]]||FEEL.rifle;
 let spr=0, sprV=0, sprK=260, sprC=19, rollDir=1, punch=0, recWait=0, recRate=6, recCur=0, flashSize=1;
-const KNIFE_REACH=1.8; // bıçağın erişimi (m)
+const KNIFE_REACH=1.5; // bıçağın erişimi (m)
 function stab(heavy){
   const w=weapons[cur]; cooldown=heavy?1:w.rate; swingDur=swing=heavy?.5:.28; stabN++; stabHeavy=!!heavy; sfx.knife(heavy); hear('knife');
   const o=camera.position, d=V3(0,0,-1).applyQuaternion(camera.quaternion);
@@ -2795,15 +2795,18 @@ function animChar(g,s,dt){
   const r=rigOf(g), a=g.anim||={amp:0,t:Math.random()*6,pitch:0,crouch:0,draw:0,pistol:!!s.pistol,knife:!!s.knife};
   const k=Math.min(1,dt*10); a.t+=dt;
   a.amp+=((s.moved>.004&&!s.dead?1:0)-a.amp)*k; a.pitch+=((s.pitch||0)-a.pitch)*k; a.crouch+=((s.crouch||0)-a.crouch)*k;
-  if(a.pistol!==!!s.pistol||a.knife!==!!s.knife){ a.pistol=!!s.pistol; a.knife=!!s.knife; a.draw=1; } // silah değişince aşağıdan kaldırır
-  a.draw=Math.max(0,a.draw-dt*3.5);
+  // silah değişince aşağıdan kaldırır; aynı türde iki silah arasında da (süre birinci şahısla aynı: 0,3 sn)
+  if(a.pistol!==!!s.pistol||a.knife!==!!s.knife||(a.w!==undefined&&s.weapon!==a.w)) a.draw=1;
+  a.pistol=!!s.pistol; a.knife=!!s.knife; a.w=s.weapon;
+  a.draw=Math.max(0,a.draw-dt/.3);
+  const seat=a.draw<.4?Math.sin(Math.PI*a.draw/.4):0, dip=a.draw*a.draw*.38-seat*.022; // birinci şahıstaki eğri
   const c=a.crouch, ph=s.phase||0, breath=Math.sin(a.t*2), kick=s.kick||0;
   r.legs.forEach((l,i)=>{ const p=ph+i*Math.PI;
     l.position.y=.76-CROUCH_DROP*c; l.rotation.x=-Math.sin(p)*.55*a.amp*(1-.7*c)-1.38*c;
     r.knees[i].rotation.x=Math.max(0,Math.cos(p))*.9*a.amp*(1-.7*c)+2.36*c; r.feet[i].rotation.x=-(l.rotation.x+r.knees[i].rotation.x)*c; });
   r.torso.position.y=.82-CROUCH_DROP*c+Math.abs(Math.cos(ph))*.035*a.amp+breath*.006;
   r.torso.rotation.set(.09*a.amp*(1-.7*c)+.02*c-kick*.04, Math.sin(ph)*.07*a.amp, Math.sin(ph)*.025*a.amp);
-  a.aim=(a.aim||0)+((s.aim&&!s.knife&&!(s.reload>0)&&!s.dead?1:0)-(a.aim||0))*k;
+  a.aim=(a.aim||0)+((s.aim&&!s.knife&&!a.draw&&!(s.reload>0)&&!s.dead?1:0)-(a.aim||0))*k;
   const aiming=a.aim>.5;
   // kayma: eğilmekten ayrı duruş; gövde geriye yatar, bir bacak ileri uzanır, diğeri dizden bükülür
   a.slide=(a.slide||0)+((s.dead?0:s.slide||0)-(a.slide||0))*Math.min(1,dt*18);
@@ -2817,9 +2820,9 @@ function animChar(g,s,dt){
   const gunOn=!a.knife;
   r.knife.visible=a.knife; r.long.visible=gunOn&&!a.pistol&&!aiming; r.short.visible=gunOn&&a.pistol&&!aiming; r.longAim.visible=gunOn&&!a.pistol&&aiming; r.shortAim.visible=gunOn&&a.pistol&&aiming;
   const rig=a.knife?r.knife:a.pistol?(aiming?r.shortAim:r.short):(aiming?r.longAim:r.long), p=s.reload||0, env=Math.min(1,Math.sin(Math.PI*p)*1.8);
-  rig.rotation.set(-a.pitch-r.torso.rotation.x-kick*.13+env*.4+a.draw*.8+(s.dead?.9:0)+breath*.012+Math.sin(ph*2)*.03*a.amp,
+  rig.rotation.set(-a.pitch-r.torso.rotation.x-kick*.13+env*.4+a.draw*a.draw*.8+(s.dead?.9:0)+breath*.012+Math.sin(ph*2)*.03*a.amp,
     -r.torso.rotation.y*.7, -env*.35);
-  rig.position.z=-kick*.07;
+  rig.position.z=-kick*.07; rig.position.y=.58-dip*.5;
   if(a.knife){
     const t=s.dead?0:s.swing||0, sag=rig.getObjectByName('sag');
     let x=0, y=0, z=0, rx=0, ry=0, rz=0;
@@ -2992,13 +2995,13 @@ function foeLootAfterRound(dt){
   foeLoot(DIFF[settings.diff].speed*PERS[foe.pers].speed,dt);
   const moved=p.x!==x||p.z!==z;
   if(moved) foe.g.rotation.y=Math.atan2(p.x-x,p.z-z);
-  animChar(foe.g,{moved:moved?1:0,phase:foe.walk,pistol:!!foeGun().side},dt);
+  animChar(foe.g,{moved:moved?1:0,phase:foe.walk,weapon:foe.primary??foe.sidearm,pistol:!!foeGun().side},dt);
 }
 const _eye=V3();
 function updateFoe(dt){
   const cfg=DIFF[settings.diff], per=PERS[foe.pers], speed=cfg.speed*per.speed, p=foe.g.position;
   const dx=player.pos.x-p.x, dz=player.pos.z-p.z, dist=Math.hypot(dx,dz);
-  if(foe.blind>0){ foe.blind-=dt; foe.seen=0; foe.los=false; foe.aimT=0; animChar(foe.g,{phase:foe.walk,pistol:!!foeGun().side},dt); return; }
+  if(foe.blind>0){ foe.blind-=dt; foe.seen=0; foe.los=false; foe.aimT=0; animChar(foe.g,{phase:foe.walk,weapon:foe.primary??foe.sidearm,pistol:!!foeGun().side},dt); return; }
   if(phaseT<-6) botThrow();
   // görüş her karede denetlenir: duvar arkasındaki oyuncu takip edilemez
   _eye.set(p.x,p.y+1.65,p.z);
@@ -3076,7 +3079,7 @@ function updateFoe(dt){
   foe.g.rotation.y+=diff*Math.min(1,dt*10);
   const gw=foeGun(), aimed=foe.los||foe.alert>0;
   foe.kick=Math.max(0,(foe.kick||0)-dt*8);
-  animChar(foe.g,{moved:moved?1:0, phase:foe.walk, pistol:!!gw.side, kick:foe.kick, aim:foe.aimT>0,
+  animChar(foe.g,{moved:moved?1:0, phase:foe.walk, weapon:foe.primary??foe.sidearm, pistol:!!gw.side, kick:foe.kick, aim:foe.aimT>0,
     pitch:aimed?Math.atan2(foe.aim.y-p.y-1.4,Math.hypot(foe.aim.x-p.x,foe.aim.z-p.z)):0,
     reload:foe.reloadT>0?1-foe.reloadT/gw.reload:0},dt);
   if(foe.stepD>1.9){ foe.stepD=0; const s=spatial(V3(p.x,p.y+1.2,p.z)); muffled(s.cut,()=>sfx.foeStep(s.v,s.pan)); }
@@ -3085,6 +3088,7 @@ function updateFoe(dt){
 /* ===================== MAÇ / TUR ===================== */
 let state='menu', phase='count', phaseT=0, round=0, myScore=0, foeScore=0, lastCount=0;
 let sprintOut=0, fireLock=0; // koşudan silahı indirme süresi / atıştan sonra koşu kilidi
+const SWITCH_TIME=.3; // silah değiştirme (sn)
 let cur=0, cooldown=0, reloadT=0, switchT=0, kick=0, flashT=0, bloom=0, bobT=0, stepAcc=0;
 let dmgFlash=0, hitT=0, dirT=0, tipT=0, msgT=0, dirAngle=0;
 const keys={}; let firing=false, queued=0, alt=false;
@@ -4141,7 +4145,7 @@ function switchWeapon(i){
   i??=KNIFE;
   cancelNade(); inspectT=0;
   if(i!==cur){ prev=cur; weapons[cur].cd=cooldown; } if(weapons[i].melee) aiming=false; swing=0; cur=i; weapons.forEach((w,n)=>w.model.visible=n===i);
-  reloadT=0; sfx.stopReload(); switchT=.3; cooldown=weapons[i].cd||0; queued=0; kick=0; recoil=0; spr=sprV=punch=recWait=0; spray.n=spray.x=spray.y=0; resetPinSway();
+  reloadT=0; sfx.stopReload(); switchT=SWITCH_TIME; cooldown=weapons[i].cd||0; queued=0; kick=0; recoil=0; spr=sprV=punch=recWait=0; spray.n=spray.x=spray.y=0; resetPinSway();
 }
 function hurtPlayer(dmg,head,src,from=foe.g.position,self=false){
   if(!canDamage()||cheats.god||cheats.ghost) return;
@@ -4265,7 +4269,7 @@ function updateWeapon(dt){
   // sönümlü yay: geri teper, hafif öne taşar, yerine oturur (kare hızından bağımsız küçük adımlar)
   for(let left=Math.min(dt,.1);left>0;left-=1/120){ const h=Math.min(left,1/120); sprV-=(sprK*spr+sprC*sprV)*h; spr+=sprV*h; }
   punch-=punch*Math.min(1,dt*9);
-  const heft=w.melee?1:.7+.3*feelOf(w).anim, pull=Math.min(1,switchT/.3), seat=pull<.4?Math.sin(Math.PI*pull/.4):0;
+  const heft=w.melee?1:.7+.3*feelOf(w).anim, pull=Math.min(1,switchT/SWITCH_TIME), seat=pull<.4?Math.sin(Math.PI*pull/.4):0;
   const soft=q=>{ q=clamp(q,0,1); return q*q*(3-2*q); };
   let dip=pull*pull*.38-seat*.022*heft, tilt=0, slam=0;
   if(reloadT>0){
@@ -5980,7 +5984,7 @@ function updateRemotes(dt){
     e.kick=Math.max(0,(e.kick||0)-dt*8);
     if(e.swingD&&(e.swingT+=dt)>=e.swingD) e.swingD=0;
     animChar(e.g,{moved, phase:e.walk, pitch:e.vp, crouch:+e.c||0, slide:e.sl||0, reload:clamp(+e.r||0,0,1), kick:e.kick, aim:!!e.a,
-      pistol:!!gw?.side, knife:!!gw?.melee, swing:e.swingD?e.swingT/e.swingD:0, heavy:e.swingD>.4, dead:e.hp<=0},dt);
+      weapon:e.w||0, pistol:!!gw?.side, knife:!!gw?.melee, swing:e.swingD?e.swingT/e.swingD:0, heavy:e.swingD>.4, dead:e.hp<=0},dt);
     e.flinch=Math.max(0,e.flinch-dt);
     e.fallT=e.hp<=0?(e.fallT||0)+dt:0;
     e.g.rotation.order='YXZ'; e.g.rotation.x=e.hp<=0?-Math.PI/2*fallK(e.fallT):-e.flinch;
