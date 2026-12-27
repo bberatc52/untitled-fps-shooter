@@ -2678,8 +2678,8 @@ function stab(heavy){
   { const w0=rayWorld(o,d,2.4); if(w0<2.4) barrierHit(o.clone().addScaledVector(d,w0),d); }
   let hit=null, t=Math.min(2.4,rayWorld(o,d,3)), head=false;
   for(const tg of canDamage()?targets():[]){
-    const p=tg.p;
-    const tb=rayBox(o,d,V3(p.x-.5,p.y,p.z-.5),V3(p.x+.5,p.y+1.52,p.z+.5)), th=rayBox(o,d,V3(p.x-.3,p.y+1.52,p.z-.3),V3(p.x+.3,p.y+1.95,p.z+.3));
+    const p=tg.p, drop=CROUCH_DROP*(tg.c||0);
+    const tb=rayBox(o,d,V3(p.x-.5,p.y,p.z-.5),V3(p.x+.5,p.y+1.52-drop,p.z+.5)), th=rayBox(o,d,V3(p.x-.3,p.y+1.52-drop,p.z-.3),V3(p.x+.3,p.y+1.95-drop,p.z+.3));
     if(Math.min(tb,th)<=t){ t=Math.min(tb,th); hit=tg; head=th<tb; }
   }
   if(!hit) return;
@@ -2736,7 +2736,7 @@ const foeGun=()=>weapons[foe.primary??foe.sidearm];
   // bacaklar kalçadan ve dizden döner
   foe.legs=[-.15,.15].map(x=>{ const l=group('leg',x,.76,0,foe.g);
     add(.2,.38,.23,0,-.18,0,dark,l); const k=group('knee',0,-.36,0,l);
-    add(.17,.34,.2,0,-.16,0,body,k); add(.19,.12,.07,0,-.02,.11,metal,k); add(.2,.14,.3,0,-.33,.04,vest,k); return l; });
+    add(.17,.34,.2,0,-.16,0,body,k); add(.19,.12,.07,0,-.02,.11,metal,k); const f=group('foot',0,-.33,0,k); add(.2,.14,.3,0,0,.04,vest,f); return l; });
   // silah + kollar tek bir omuz eksenine bağlı: eller silahtan hiç kopmaz. İki duruş: uzun silah, tabanca
   const V=(a)=>new THREE.Vector3(...a);
   const seg=(p,a,b,w,m)=>{ const d=a.clone().sub(b), o=add(w,d.length()+.05,w,0,0,0,m,p);
@@ -2762,9 +2762,10 @@ const foeGun=()=>weapons[foe.primary??foe.sidearm];
   scene.add(foe.g);
 }
 
+const CROUCH_DROP=.45; // eğilince gövde ve kafanın alçalması (m); model ve vuruş kutuları ortak kullanır
 /* ---- karakter animasyonu: bot, çevrimiçi oyuncular ve zafer ekranı ortak kullanır ---- */
 function rigOf(g){ return g.rig||=(()=>{ const f=n=>g.getObjectByName(n), legs=g.children.filter(o=>o.name==='leg');
-  return {torso:f('torso'),head:f('head'),long:f('uzun'),short:f('kisa'),legs,knees:legs.map(l=>l.children.find(o=>o.name==='knee'))}; })(); }
+  return {torso:f('torso'),head:f('head'),long:f('uzun'),short:f('kisa'),legs,knees:legs.map(l=>l.children.find(o=>o.name==='knee')),feet:legs.map(l=>l.getObjectByName('foot'))}; })(); }
 // s: {moved, phase, pitch, crouch, reload(0..1), kick(0..1), pistol, dead}
 function animChar(g,s,dt){
   const r=rigOf(g), a=g.anim||={amp:0,t:Math.random()*6,pitch:0,crouch:0,draw:0,pistol:!!s.pistol};
@@ -2774,10 +2775,10 @@ function animChar(g,s,dt){
   a.draw=Math.max(0,a.draw-dt*3.5);
   const c=a.crouch, ph=s.phase||0, breath=Math.sin(a.t*2), kick=s.kick||0;
   r.legs.forEach((l,i)=>{ const p=ph+i*Math.PI;
-    l.position.y=.76-.18*c; l.rotation.x=-Math.sin(p)*.55*a.amp-.7*c;
-    r.knees[i].rotation.x=Math.max(0,Math.cos(p))*.9*a.amp+1.4*c; });
-  r.torso.position.y=.82-.18*c+Math.abs(Math.cos(ph))*.035*a.amp+breath*.006;
-  r.torso.rotation.set(.09*a.amp+.12*c-kick*.04, Math.sin(ph)*.07*a.amp, Math.sin(ph)*.025*a.amp);
+    l.position.y=.76-CROUCH_DROP*c; l.rotation.x=-Math.sin(p)*.55*a.amp*(1-.7*c)-1.38*c;
+    r.knees[i].rotation.x=Math.max(0,Math.cos(p))*.9*a.amp*(1-.7*c)+2.36*c; r.feet[i].rotation.x=-(l.rotation.x+r.knees[i].rotation.x)*c; });
+  r.torso.position.y=.82-CROUCH_DROP*c+Math.abs(Math.cos(ph))*.035*a.amp+breath*.006;
+  r.torso.rotation.set(.09*a.amp*(1-.7*c)+.02*c-kick*.04, Math.sin(ph)*.07*a.amp, Math.sin(ph)*.025*a.amp);
   r.head.rotation.set(-a.pitch*.6-r.torso.rotation.x*.7, -r.torso.rotation.y, 0);
   r.long.visible=!a.pistol; r.short.visible=a.pistol;
   const rig=a.pistol?r.short:r.long, p=s.reload||0, env=Math.min(1,Math.sin(Math.PI*p)*1.8);
@@ -3681,7 +3682,7 @@ function explode(g){
     heBoom(p);
     const hurt=at=>{ const d=p.distanceTo(at); return d<8&&canSee(p,at)?Math.min(100,130*(1-d/8))*NADE_DMG:0; };
     const me=hurt(eye);
-    for(const tg of g.bot?[]:targets()){ const at=tg.p.clone(); at.y+=1.2; const f=hurt(at); if(f&&phase==='fight') damageFoe(f,false,at,NADES.he.name,tg.id); }
+    for(const tg of g.bot?[]:targets()){ const at=tg.p.clone(); at.y+=1.2-CROUCH_DROP*(tg.c||0); const f=hurt(at); if(f&&phase==='fight') damageFoe(f,false,at,NADES.he.name,tg.id); }
     if(me) hurtPlayer(me,false,NADES.he.name,p,!g.bot);
     // bot da kendi bombasından hasar alır (çevrimiçindeki botBlast gibi)
     if(g.bot&&canDamage()&&foe.hp>0){
@@ -4038,9 +4039,9 @@ function shoot(heavy){
     const wall=rayWorld(origin,d,80);
     let best=null, t=wall, head=false;
     for(const tg of list){
-      const p=tg.p;
-      const tb=rayBox(origin,d,V3(p.x-.42,p.y,p.z-.42),V3(p.x+.42,p.y+1.52,p.z+.42));
-      const th=rayBox(origin,d,V3(p.x-.23,p.y+1.52,p.z-.23),V3(p.x+.23,p.y+1.92,p.z+.23));
+      const p=tg.p, drop=CROUCH_DROP*(tg.c||0);
+      const tb=rayBox(origin,d,V3(p.x-.42,p.y,p.z-.42),V3(p.x+.42,p.y+1.52-drop,p.z+.42));
+      const th=rayBox(origin,d,V3(p.x-.23,p.y+1.52-drop,p.z-.23),V3(p.x+.23,p.y+1.92-drop,p.z+.23));
       if(Math.min(tb,th)<t){ t=Math.min(tb,th); best=tg; head=th<=tb+.04; } // boyun çizgisinde kafa sayılır; kutular büyütülmedi
     }
     const end=origin.clone().addScaledVector(d,t);
@@ -5026,10 +5027,11 @@ $('nameIn').value=settings.name||'';
 netBtn.onclick=()=>show('mNet');
 $('netBack').onclick=()=>{ leaveRoom(); netStatus(''); show('mMain'); };
 $('netMap').value=settings.map;
-let username='', nameSock=null, nameToken='', nameTimer=0, nameAsked='';
+let username='', nameSock=null, nameToken='', nameTimer=0, nameAsked='', nameLost=false;
 function claimName(){
   const name=$('nameIn').value.trim();
   if(!name) return showError('Önce ismini yaz.');
+  nameLost=false;
   nameAsked=name; // bağlantı yeniden kullanılır: cevap ilk değil, en son istenen isimle karşılaştırılmalı
   netStatus('Kullanıcı adı kontrol ediliyor…');
   const ask=()=>nameSock.send(JSON.stringify({t:'set_name',name,token:nameToken}));
@@ -5055,8 +5057,10 @@ function claimName(){
   };
   sock.onclose=()=>{
     if(nameSock!==sock) return;
-    clearTimeout(nameTimer); nameSock=null; resetName(); netStatus('');
-    if(ws){ leaveRoom(); if(state!=='menu') toMenu(); show('mNet'); }
+    clearTimeout(nameTimer); nameSock=null;
+    // odadayken oyun bağlantısı ayrıdır: maç sürsün, isim odadan çıkınca yeniden onaylanır
+    if(ws){ nameLost=true; return; }
+    resetName(); netStatus('');
     showError('Sunucu bağlantısı koptu. Kullanıcı adını yeniden onayla.');
   };
 }
@@ -5157,6 +5161,7 @@ function leaveRoom(){
   for(const e of ents.values()) if(e.g) removeEnt(e.g);
   ents.clear(); myId=hostId=0; online=playing=dead=died=false; netPhase=''; mid=0; result=null;
   setBuy(false,false); setBarriers(false); $('timer').textContent='';
+  if(nameLost){ resetName(); claimName(); }
 }
 
 /* ---- Bekleme sineması: üç haritadan rastgele çekimler + oyuncu hazır listesi ---- */
@@ -5636,7 +5641,7 @@ function botBlast(id,p){
     if(d<8&&canSee(p,at)) send({t:'hit',from:id,to:o.id,dmg:Math.min(100,130*(1-d/8))*NADE_DMG,head:false,name:NADES.he.name});
   }
 }
-const headOf=e=>e.id===myId?V3(player.pos.x,player.pos.y+1.55-.55*player.crouch,player.pos.z):V3(e.x,e.y+1.6,e.z);
+const headOf=e=>e.id===myId?V3(player.pos.x,player.pos.y+1.55-.55*player.crouch,player.pos.z):V3(e.x,e.y+1.6-CROUCH_DROP*(e.c||0),e.z);
 const upright=e=>e.id===myId?online&&!dead:e.hp>0&&e.live;
 const LANES=[-24,0,24]; // sol, orta, sağ hat
 const intel={1:null,2:null}; // takımın son gördüğü düşman
@@ -5919,7 +5924,7 @@ const botTargets=targets;
 targets=()=>{
   if(!online) return botTargets();
   return [...ents.values()].filter(e=>e.id!==myId&&upright(e)&&(cfg.ff||e.team!==me().team))
-    .map(e=>({id:e.id,p:e.g.position,yaw:e.g.rotation.y}));
+    .map(e=>({id:e.id,p:e.g.position,yaw:e.g.rotation.y,c:e.g.anim?.crouch||0}));
 };
 const botTick=tick;
 tick=function(dt){
