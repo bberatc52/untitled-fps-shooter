@@ -115,9 +115,9 @@
 #timer{top:96px;width:100%;text-align:center;font-weight:700;pointer-events:none;text-shadow:0 1px 3px #000}
 #chat{left:18px;bottom:110px;width:min(360px,80vw);font-size:14px;text-shadow:0 1px 2px #000;z-index:4;pointer-events:none}
 #cin{width:100%;background:#000a;color:#fff;border:1px solid #6fd0ff;padding:6px;pointer-events:auto}
-#scope{inset:0;pointer-events:none;background:linear-gradient(#000,#000) 50%/1px 100% no-repeat,linear-gradient(#000,#000) 50%/100% 1px no-repeat,radial-gradient(circle,#0000 calc(var(--vmin,1vmin)*34),var(--ring,#000) calc(var(--vmin,1vmin)*34.3),var(--ring,#000) calc(var(--vmin,1vmin)*35),var(--edge,#000) calc(var(--vmin,1vmin)*35.6))}
+#scope{inset:0;pointer-events:none;background:linear-gradient(#000,#000) 50%/1px 100% no-repeat,linear-gradient(#000,#000) 50%/100% 1px no-repeat,radial-gradient(circle,#0000 calc(var(--vmin,1vmin)*34),var(--ring,#000) calc(var(--vmin,1vmin)*34.3),var(--ring,#000) calc(var(--vmin,1vmin)*35),#000 calc(var(--vmin,1vmin)*35.6))}
 #buy[hidden],#cin[hidden],#scope[hidden]{display:none}
-#scope.optic{background:radial-gradient(circle,#ff4d4d 0 2px,#0000 3px),linear-gradient(var(--ring,#5dff7a),var(--ring,#5dff7a)) 50% calc(50% + calc(var(--vmin,1vmin)*9))/1px calc(var(--vmin,1vmin)*14) no-repeat,linear-gradient(90deg,#000 0 30%,#0000 30% 70%,#000 70%) 50% 50%/calc(var(--vmin,1vmin)*36) 1px no-repeat,radial-gradient(circle,#0000 calc(var(--vmin,1vmin)*37),var(--ring,#5dff7a) calc(var(--vmin,1vmin)*37.3),var(--edge,#000) calc(var(--vmin,1vmin)*38))}
+#scope.optic{background:radial-gradient(circle,#ff4d4d 0 2px,#0000 3px),linear-gradient(var(--ring,#5dff7a),var(--ring,#5dff7a)) 50% calc(50% + calc(var(--vmin,1vmin)*9))/1px calc(var(--vmin,1vmin)*14) no-repeat,linear-gradient(90deg,#000 0 30%,#0000 30% 70%,#000 70%) 50% 50%/calc(var(--vmin,1vmin)*36) 1px no-repeat,radial-gradient(circle,#0000 calc(var(--vmin,1vmin)*37),var(--ring,#5dff7a) calc(var(--vmin,1vmin)*37.3),#000 calc(var(--vmin,1vmin)*38))}
   #feed{position:absolute;right:16px;top:204px;text-align:right;font:700 14px sans-serif}
   #feed div{background:rgba(0,0,0,.6);padding:6px 10px;margin-bottom:4px;border-radius:4px;animation:fade 4s forwards}
   .dn{position:absolute;transform:translate(-50%,-50%);font:800 18px sans-serif;color:#fff;animation:rise .8s forwards}
