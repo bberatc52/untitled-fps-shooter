@@ -3211,7 +3211,7 @@ function showWin({title,sub,players,mvpId},done){
   const actors=list.map((p,i)=>{
     const rank=Math.ceil(i/2), side=i%2?-1:1, mvp=i===0;
     const {g,upper}=winModel(p.team), y=mvp?.25:0, yaw=mvp?.31:-side*.3; // MVP ~18° yana dönük
-    bodySkin(upper,p.name==='SEN'||(netOn()&&p.id===myId)?look.theme:skinOf(netSkin(p.id)));
+    bodySkin(upper,p.name==='SEN'||p.id===netId()?look.theme:skinOf(netSkin(p.id)));
     g.position.set(mvp?0:side*(.6+rank*.95), y, mvp?.7:-rank*.45);
     g.rotation.y=yaw; winScene.add(g);
     // MVP adı alttaki kartta yazar; baş üstü etiketi yalnızca takım arkadaşlarında
@@ -3306,7 +3306,7 @@ function renderWin(dt){
 let credits=800, primary=null, sidearm=2, buyOpen=false;
 // çevrimiçi blok bu kancaları değiştirir
 let cineFrame=()=>false;   // bekleme sineması: kareyi kendisi çizdiyse true
-let netSend=()=>{}, netOn=()=>false, netOverlay=()=>false, netSkin=()=>undefined, netLocked=()=>false, roundLimit=()=>settings.limit;
+let netSend=()=>{}, netOn=()=>false, netOverlay=()=>false, netSkin=()=>undefined, netId=()=>undefined, netLocked=()=>false, roundLimit=()=>settings.limit;
 let targets=()=>[{id:null,p:foe.g.position,yaw:foe.g.rotation.y}];
 // fare kilidi açıkken market için sanal imleç
 let vx=0, vy=0, vHover=null;
@@ -4920,7 +4920,7 @@ let wantedMap=null, sentCfg=null; // sunucudan henüz onayı gelmemiş ayarlar
 let cfg={map:'arena',mode:1,limit:5,money:800,buyTime:15,hp:100,ff:false,barrier:true,bots:false,diff:'normal'};
 const ents=new Map(); // id -> oyuncu veya bot (kendimiz dahil)
 const me=()=>ents.get(myId), isHost=()=>myId===hostId;
-netOn=()=>online; netSkin=id=>ents.get(id)?.sk;
+netOn=()=>online; netSkin=id=>ents.get(id)?.sk; netId=()=>online?myId:undefined;
 const soloHome=homeSpot;
 homeSpot=()=>online&&me()?spawnPoint(me()):soloHome();
 netLocked=()=>online&&netPhase==='over';
