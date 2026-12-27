@@ -2719,33 +2719,79 @@ const foeGun=()=>weapons[foe.primary??foe.sidearm];
 {
   const body=lam({color:0xb04a3a}), dark=lam({color:0x2c3038}), eye=basic(0xffd040), vest=lam({color:0x4a3b32}), skin=lam({color:0xc08a68}), metal=lam({color:0x676e79});
   foe.mat=body;
-  const add=(w,h,d,x,y,z,m,g=foe.g)=>part(g,w,h,d,x,y,z,m);
+  const add=(w,h,d,x,y,z,m,g)=>part(g,w,h,d,x,y,z,m);
+  const group=(name,x,y,z,p)=>{ const o=new THREE.Group(); o.name=name; o.position.set(x,y,z); p.add(o); return o; };
+  const torso=group('torso',0,.82,0,foe.g), head=group('head',0,.7,0,torso);
+  const T=(w,h,d,x,y,z,m)=>add(w,h,d,x,y-.82,z,m,torso), H=(w,h,d,x,y,z,m)=>add(w,h,d,x,y-1.52,z,m,head);
   // gövde, yelek, cepler, sırt çantası
-  add(.58,.62,.34,0,1.18,0,body); add(.5,.42,.42,0,1.21,0,vest); add(.48,.16,.34,0,.82,0,dark); add(.5,.05,.37,0,.9,0,metal);
-  for(const x of [-.15,0,.15]) add(.11,.15,.07,x,1.08,.23,dark);
-  add(.4,.46,.16,0,1.2,-.29,dark); add(.02,.3,.02,.15,1.55,-.33,metal);
+  T(.58,.62,.34,0,1.18,0,body); T(.5,.42,.42,0,1.21,0,vest); T(.48,.16,.34,0,.82,0,dark); T(.5,.05,.37,0,.9,0,metal);
+  for(const x of [-.15,0,.15]) T(.11,.15,.07,x,1.08,.23,dark);
+  T(.4,.46,.16,0,1.2,-.29,dark); T(.02,.3,.02,.15,1.55,-.33,metal);
+  for(const x of [-1,1]) T(.22,.17,.28,x*.39,1.43,0,vest);
   // boyun, yüz, maske, miğfer, gözlük
-  add(.16,.1,.16,0,1.52,0,skin); add(.3,.3,.3,0,1.69,0,skin); add(.32,.14,.32,0,1.6,.01,dark);
-  add(.38,.14,.38,0,1.84,-.01,body); add(.3,.05,.3,0,1.93,-.01,body); add(.4,.04,.42,0,1.77,.01,dark);
-  add(.32,.08,.04,0,1.72,.16,dark); add(.11,.04,.02,-.07,1.72,.185,eye); add(.11,.04,.02,.07,1.72,.185,eye);
-  // bacaklar kalçadan döner
-  foe.legs=[-.15,.15].map(x=>{ const l=new THREE.Group(); l.position.set(x,.76,0); foe.g.add(l);
-    add(.2,.38,.23,0,-.18,0,dark,l); add(.17,.34,.2,0,-.52,0,body,l); add(.19,.12,.07,0,-.37,.12,metal,l); add(.2,.14,.3,0,-.69,.04,vest,l); return l; });
-  // omuzluk ve silaha uzanan kollar
-  for(const x of [-1,1]){
-    add(.22,.16,.28,x*.4,1.43,0,vest);
-    const a=new THREE.Group(); a.position.set(x*.39,1.38,0); a.rotation.set(-.55,0,0); foe.g.add(a);
-    add(.14,.34,.17,0,-.16,0,body,a);
-    const f=new THREE.Group(); f.position.set(0,-.3,0); f.rotation.set(-.85,x<0?.8:-.1,0); a.add(f);
-    add(.12,.3,.13,0,-.13,0,body,f); add(.13,.11,.14,0,-.31,0,dark,f);
-  }
-  foe.gun=[add(.11,.15,.5,.24,1.14,.4,dark), add(.06,.06,.34,.24,1.16,.8,metal), add(.08,.2,.1,.24,.99,.44,metal), add(.08,.12,.2,.24,1.14,.1,vest)];
+  H(.16,.1,.16,0,1.52,0,skin); H(.3,.3,.3,0,1.69,0,skin); H(.32,.14,.32,0,1.6,.01,dark);
+  H(.38,.14,.38,0,1.84,-.01,body); H(.3,.05,.3,0,1.93,-.01,body); H(.4,.04,.42,0,1.77,.01,dark);
+  H(.32,.08,.04,0,1.72,.16,dark); H(.11,.04,.02,-.07,1.72,.185,eye); H(.11,.04,.02,.07,1.72,.185,eye);
+  // bacaklar kalçadan ve dizden döner
+  foe.legs=[-.15,.15].map(x=>{ const l=group('leg',x,.76,0,foe.g);
+    add(.2,.38,.23,0,-.18,0,dark,l); const k=group('knee',0,-.36,0,l);
+    add(.17,.34,.2,0,-.16,0,body,k); add(.19,.12,.07,0,-.02,.11,metal,k); add(.2,.14,.3,0,-.33,.04,vest,k); return l; });
+  // silah + kollar tek bir omuz eksenine bağlı: eller silahtan hiç kopmaz. İki duruş: uzun silah, tabanca
+  const V=(a)=>new THREE.Vector3(...a);
+  const seg=(p,a,b,w,m)=>{ const d=a.clone().sub(b), o=add(w,d.length()+.05,w,0,0,0,m,p);
+    o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return o; };
+  const arm=(p,sh,hand,pole)=>{ const d=hand.clone().sub(sh), A=.34, B=.36, L=Math.min(d.length(),A+B-.001); d.normalize();
+    const c=(A*A+L*L-B*B)/(2*A*L), n=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();
+    const el=sh.clone().addScaledVector(d,A*c).addScaledVector(n,A*Math.sqrt(Math.max(0,1-c*c)));
+    const O=new THREE.Vector3(); seg(p,O.copy(sh),el,.15,body); seg(p,el,hand,.125,body);
+    add(.115,.11,.12,hand.x,hand.y,hand.z,dark,p); };
+  const hold=(name,boxes,right,left)=>{ const r=group(name,0,1.4-.82,0,torso);
+    const gun=boxes.map(([w,h,d,x,y,z,m],i)=>{ const o=add(w,h,d,x,y,z,m,r); o.userData.gun=i; return o; });
+    arm(r,V([-.36,0,0]),V(right),V([-.7,-1,-.2]));
+    const sh=V([.36,0,0]), l=group('sol',sh.x,0,0,r); // destek kolu: şarjör değiştirirken ayrı hareket eder
+    arm(l,V([0,0,0]),V(left).sub(sh),V([.6,-1,0]));
+    return gun; };
+  foe.gun=hold('uzun',[[.11,.15,.42,-.1,-.09,.45,dark],[.06,.06,.34,-.1,-.07,.8,metal],[.08,.2,.1,-.1,-.25,.48,metal],[.08,.12,.2,-.1,-.08,.2,vest],[.07,.14,.08,-.1,-.21,.32,dark]],
+    [-.12,-.21,.31],[-.07,-.17,.57]);
+  hold('kisa',[[.09,.1,.28,-.04,-.02,.62,dark],[.04,.04,.08,-.04,-.02,.8,metal],[.075,.03,.095,-.04,-.2,.53,metal],[.07,.05,.05,-.04,-.02,.46,vest],[.07,.15,.09,-.04,-.11,.53,dark]],
+    [-.07,-.11,.53],[.01,-.13,.55]).forEach(o=>o.userData.short=true);
+  torso.getObjectByName('kisa').visible=false;
   const shade=new THREE.Mesh(new THREE.CircleGeometry(.45,12), new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));
   shade.rotation.x=-Math.PI/2; shade.position.y=.01; foe.g.add(shade);
   scene.add(foe.g);
 }
 
+/* ---- karakter animasyonu: bot, çevrimiçi oyuncular ve zafer ekranı ortak kullanır ---- */
+function rigOf(g){ return g.rig||=(()=>{ const f=n=>g.getObjectByName(n), legs=g.children.filter(o=>o.name==='leg');
+  return {torso:f('torso'),head:f('head'),long:f('uzun'),short:f('kisa'),legs,knees:legs.map(l=>l.children.find(o=>o.name==='knee'))}; })(); }
+// s: {moved, phase, pitch, crouch, reload(0..1), kick(0..1), pistol, dead}
+function animChar(g,s,dt){
+  const r=rigOf(g), a=g.anim||={amp:0,t:Math.random()*6,pitch:0,crouch:0,draw:0,pistol:!!s.pistol};
+  const k=Math.min(1,dt*10); a.t+=dt;
+  a.amp+=((s.moved>.004&&!s.dead?1:0)-a.amp)*k; a.pitch+=((s.pitch||0)-a.pitch)*k; a.crouch+=((s.crouch||0)-a.crouch)*k;
+  if(a.pistol!==!!s.pistol){ a.pistol=!!s.pistol; a.draw=1; } // silah değişince aşağıdan kaldırır
+  a.draw=Math.max(0,a.draw-dt*3.5);
+  const c=a.crouch, ph=s.phase||0, breath=Math.sin(a.t*2), kick=s.kick||0;
+  r.legs.forEach((l,i)=>{ const p=ph+i*Math.PI;
+    l.position.y=.76-.18*c; l.rotation.x=-Math.sin(p)*.55*a.amp-.7*c;
+    r.knees[i].rotation.x=Math.max(0,Math.cos(p))*.9*a.amp+1.4*c; });
+  r.torso.position.y=.82-.18*c+Math.abs(Math.cos(ph))*.035*a.amp+breath*.006;
+  r.torso.rotation.set(.09*a.amp+.12*c-kick*.04, Math.sin(ph)*.07*a.amp, Math.sin(ph)*.025*a.amp);
+  r.head.rotation.set(-a.pitch*.6-r.torso.rotation.x*.7, -r.torso.rotation.y, 0);
+  r.long.visible=!a.pistol; r.short.visible=a.pistol;
+  const rig=a.pistol?r.short:r.long, p=s.reload||0, env=Math.min(1,Math.sin(Math.PI*p)*1.8);
+  rig.rotation.set(-a.pitch-r.torso.rotation.x-kick*.13+env*.4+a.draw*.8+(s.dead?.9:0)+breath*.012+Math.sin(ph*2)*.03*a.amp,
+    -r.torso.rotation.y*.7, -env*.35);
+  rig.position.z=-kick*.07;
+  rig.getObjectByName('sol').rotation.x=env*(.45+.3*Math.sin(p*Math.PI*4));
+}
+// anlık sıfırlama; lowered: silah hazır-aşağıda (zafer pozu)
+function resetChar(g,pistol=false,lowered=false){
+  g.anim=null; animChar(g,{pistol},0);
+  if(lowered) (pistol?rigOf(g).short:rigOf(g).long).rotation.set(pistol?.95:.48,pistol?.05:.24,0);
+}
 function resetFoe(){
+  resetChar(foe.g,!!foeGun().side); foe.kick=0;
   Object.assign(foe,{wasLos:false,hold:0,flank:false,then:null,hp:+settings.foeHp,path:[],repath:0,seen:0,los:false,losT:0,shotT:0,burst:0,ammo:foeGun().size,reloadT:0,strafe:Math.random()<.5?1:-1,strafeT:1,cover:false,coverT:0,stepD:0,walk:0,last:V3(0,0,SPAWN),news:true,alert:0,look:0,looking:false,lookYaw:0,probes:2,aim:V3(0,1.2,SPAWN),loot:{skip:new Set()}});
   const openers=MAPS[curMap].openers;
   if(openers){ // önce rastgele bir hatta bak, sonra rakip spawn'a ilerle
@@ -2834,7 +2880,8 @@ function foeShoot(cfg){
   const e=cfg.err+(Math.hypot(player.vel.x,player.vel.z)>6?cfg.err*.6:0);
   aim.x+=rand(-e,e); aim.y+=rand(-e,e)*.7; aim.z+=rand(-e,e); aim.normalize();
   const hy=q.y+1.5-.55*player.crouch;
-  const muzzle=V3(.24,1.16,.98).applyEuler(foe.g.rotation).add(p);
+  foe.kick=1;
+  const muzzle=(w.side?V3(-.04,1.38,.84):V3(-.1,1.33,.97)).applyEuler(foe.g.rotation).add(p);
   let total=0, headHit=false;
   for(let n=0;n<w.pellets;n++){
     const dir=aim.clone();
@@ -2891,9 +2938,9 @@ function foeLoot(speed,dt){
 function foeLootAfterRound(dt){
   const p=foe.g.position, x=p.x, z=p.z;
   foeLoot(DIFF[settings.diff].speed*PERS[foe.pers].speed,dt);
-  const moved=p.x!==x||p.z!==z, swing=moved?Math.sin(foe.walk)*.6:0;
+  const moved=p.x!==x||p.z!==z;
   if(moved) foe.g.rotation.y=Math.atan2(p.x-x,p.z-z);
-  foe.legs[0].rotation.x=swing; foe.legs[1].rotation.x=-swing;
+  animChar(foe.g,{moved:moved?1:0,phase:foe.walk,pistol:!!foeGun().side},dt);
 }
 const _eye=V3();
 function updateFoe(dt){
@@ -2974,8 +3021,11 @@ function updateFoe(dt){
   else if(foe.looking) face=foe.lookYaw+Math.sin((per.look-foe.look)/per.look*Math.PI*2)*1.8;
   const diff=Math.atan2(Math.sin(face-foe.g.rotation.y),Math.cos(face-foe.g.rotation.y));
   foe.g.rotation.y+=diff*Math.min(1,dt*10);
-  const swing=moved?Math.sin(foe.walk)*.6:0;
-  foe.legs[0].rotation.x=swing; foe.legs[1].rotation.x=-swing;
+  const gw=foeGun(), aimed=foe.los||foe.alert>0;
+  foe.kick=Math.max(0,(foe.kick||0)-dt*8);
+  animChar(foe.g,{moved:moved?1:0, phase:foe.walk, pistol:!!gw.side, kick:foe.kick,
+    pitch:aimed?Math.atan2(foe.aim.y-p.y-1.4,Math.hypot(foe.aim.x-p.x,foe.aim.z-p.z)):0,
+    reload:foe.reloadT>0?1-foe.reloadT/gw.reload:0},dt);
   if(foe.stepD>1.9){ foe.stepD=0; const s=spatial(V3(p.x,p.y+1.2,p.z)); muffled(s.cut,()=>sfx.foeStep(s.v,s.pan)); }
 }
 
@@ -3146,7 +3196,7 @@ const winMat={1:lam({color:TEAM_COL[1]}),2:lam({color:TEAM_COL[2]})};
 function winModel(team){
   const g=foe.g.clone(true);
   g.traverse(o=>{ if(o.material===foe.mat) o.material=winMat[team]; });
-  for(const l of foe.legs) g.children[foe.g.children.indexOf(l)].rotation.set(0,0,0);
+  resetChar(g,false,true);
   g.rotation.set(0,0,0); g.visible=true;
   // bacak ve zemin gölgesi dışındaki her şey nefes alan üst gövdeye taşınır
   const upper=new THREE.Group(), legs=foe.legs.map(l=>g.children[foe.g.children.indexOf(l)]);
@@ -3239,6 +3289,7 @@ function renderWin(dt){
     a.g.visible=since>0; a.g.position.y=a.y+(1-fall*fall)*3.5; a.g.scale.y=1-Math.sin(hit*Math.PI)*.09;
     const breath=Math.sin(t*1.7+a.ph);
     a.upper.position.y=breath*.012; a.upper.rotation.x=breath*.006;
+    rigOf(a.g).head.rotation.y=Math.sin(t*.7+a.ph)*.16;
     a.g.rotation.y=a.yaw+Math.sin(t*.45+a.ph)*.045;
     if(!a.tag) continue;
     const v=V3(a.g.position.x,a.y+2.12,a.g.position.z).project(winCam);
@@ -4357,11 +4408,10 @@ function worldSkin(k,base){
   return m; }
 const skinOf=k=>Object.hasOwn(THEMES,k)?k:'std';
 // gövdenin elindeki silah; std eski düz malzemeleri geri getirir
-const gunBase=foe.gun.map(o=>o.material);
-function bodySkin(g,k){ for(const o of g.children.concat(g.children.flatMap(c=>c.children))){ const i=o.userData.gun;
-  if(i!==undefined) o.material=k==='std'?gunBase[i]:worldSkin(k,i?matSteel:gm2); } }
+const gunBase=foe.gun.map(o=>o.material); // iki duruş aynı parça sırasını ve malzemeyi kullanır
+function bodySkin(g,k){ g.traverse(o=>{ const i=o.userData.gun;
+  if(i!==undefined) o.material=k==='std'?gunBase[i]:worldSkin(k,i?matSteel:gm2); }); }
 // desen parçalar arasında kesilmesin diye her köşenin silah içindeki konumu saklanır
-foe.gun.forEach((o,i)=>o.userData.gun=i);
 for(const root of [...wScene.children,foe.g]) root.traverse(o=>{ if(!o.isMesh||!(themeMats.includes(o.material)||o.userData.gun!==undefined)) return;
   const M=new THREE.Matrix4(); for(let n=o;n!==root;n=n.parent){ n.updateMatrix(); M.premultiply(n.matrix); }
   const geo=o.geometry.clone(), p=geo.attributes.position.clone().applyMatrix4(M), nr=geo.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M));
@@ -5196,7 +5246,7 @@ function makeModel(e){
   e.legs=foe.legs.map(l=>g.children[foe.g.children.indexOf(l)]);
   g.traverse(o=>{ if(o.material===foe.mat) o.material=teamBody[e.team]; });
   if(ally) g.add(label(e.name));
-  e.g=g; scene.add(g);
+  resetChar(g); e.g=g; scene.add(g);
 }
 function syncPlayers(list){
   const ids=new Set(list.map(p=>p.id));
@@ -5359,6 +5409,7 @@ function onNet(m){
     if(![m.x,m.y,m.z,m.yaw,m.pitch].every(Number.isFinite)) return;
     shotFx(V3(m.x,m.y,m.z),m.yaw,m.pitch,!!m.q);
     specShot(m.id);
+    const who=ents.get(m.id); if(who) who.kick=1;
   }
 }
 function shotFx(from,yaw,pitch,quiet){
@@ -5849,8 +5900,10 @@ function updateRemotes(dt){
     }
     e.vp=(e.vp||0)+(e.pitch-(e.vp||0))*k;
     if(e.g.userData.sk!==e.sk){ e.g.userData.sk=e.sk; bodySkin(e.g,skinOf(e.sk)); }
-    const leg=moved>.005?Math.sin(e.walk)*.6:0;
-    e.legs[0].rotation.x=leg; e.legs[1].rotation.x=-leg;
+    const gw=weapons[e.w||0];
+    e.kick=Math.max(0,(e.kick||0)-dt*8);
+    animChar(e.g,{moved, phase:e.walk, pitch:e.vp, crouch:+e.c||0, reload:clamp(+e.r||0,0,1), kick:e.kick,
+      pistol:!!(gw?.side||gw?.melee), dead:e.hp<=0},dt);
     e.flinch=Math.max(0,e.flinch-dt);
     e.fallT=e.hp<=0?(e.fallT||0)+dt:0;
     e.g.rotation.order='YXZ'; e.g.rotation.x=e.hp<=0?-Math.PI/2*fallK(e.fallT):-e.flinch;
