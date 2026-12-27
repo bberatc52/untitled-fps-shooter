@@ -2882,7 +2882,7 @@ function foeLoot(speed,dt){
     const swap=old===null?null:{w:old,mag:foeGun()===weapons[old]?foe.ammo:weapons[old].size,res:weapons[old].maxRes,...groundSpot(p.x,p.y,p.z,foe.g.rotation.y+Math.PI,.8)};
     removeDrop(d.id); foe[slot]=d.w;
     foe.ammo=clamp(d.mag,0,w.size); foe.reloadT=foe.ammo?0:w.reload; foe.burst=0;
-    if(swap) placeDrop(swap,handsAt(p.x,p.y,p.z,foe.g.rotation.y+Math.PI));
+    if(swap) placeDrop(swap,handsAt(p.x,p.y,p.z,foe.g.rotation.y+Math.PI),'std');
   }
   foe.path=[]; foe.news=true;
   return true;
@@ -3020,7 +3020,7 @@ function endRound(won){
   phase='over'; phaseT=5; firing=false; roundResult=won?'TURU KAZANDIN':'TURU KAYBETTİN';
   credits=reward(credits,won); say('+'+payout(won)+' kredi');
   foe.credits=reward(foe.credits,!won);
-  if(won) for(const g of loadout(foe.g.position,0,[foe.primary,foe.sidearm])) placeDrop({...g,mag:weapons[g.w].size,res:weapons[g.w].maxRes});
+  if(won) for(const g of loadout(foe.g.position,0,[foe.primary,foe.sidearm])) placeDrop({...g,mag:weapons[g.w].size,res:weapons[g.w].maxRes},undefined,'std');
   if(!won&&player.pos.y>-1) for(const g of loadout(player.pos,player.yaw,[primary,sidearm])) placeDrop(g);
   if(won){ foe.primary=null; foe.sidearm=2; foe.armor=0; }
   if(!won){ primary=null; sidearm=2; player.armor=0; }
@@ -3486,7 +3486,7 @@ function addDrop(d,mine,from,sk){
   if(drops.has(d.id)||!w||w.melee||![d.x,d.y,d.z].every(Number.isFinite)) return;
   const m=w.model.clone();
   for(const c of [...m.children]) if((c.isGroup&&c.name!=='top')||c.material===glove) m.remove(c); // eller yerde görünmesin
-  const dk=mine?look.theme:skinOf(sk); m.traverse(o=>{ if(themeMats.includes(o.material)) o.material=worldSkin(dk,o.material); });
+  const dk=mine&&!sk?look.theme:skinOf(sk); m.traverse(o=>{ if(themeMats.includes(o.material)) o.material=worldSkin(dk,o.material); });
   m.position.set(d.x,d.y+.08,d.z); m.rotation.set(0,d.id*2.4,Math.PI/2); m.visible=true; scene.add(m);
   const now=performance.now(), o={...d,m,at:now+500,skip:!!mine,from:from?{...from,t0:now,ms:throwMs(from,d)}:null};
   drops.set(d.id,o);
@@ -3497,7 +3497,7 @@ function expirePending(){ if(pending&&performance.now()>pending.until){ pending=
 let invSeen=0; // hediye/iade sıra numarası: eski ya da yinelenen mesaj envantere uygulanmaz
 const staleInv=m=>{ if(!m.seq) return false; if(m.seq<=invSeen) return true; invSeen=m.seq; return false; };
 function clearDrops(){ for(const id of [...drops.keys()]) removeDrop(id); pending=null; gotSeq=0; }
-function placeDrop(g,from){ if(netOn()) gunSend({t:'drop',gun:g}); else addDrop({...g,id:++dropSeq},true,from); }
+function placeDrop(g,from,sk){ if(netOn()) gunSend({t:'drop',gun:g}); else addDrop({...g,id:++dropSeq},true,from,sk); }
 const canHandle=()=>state==='play'&&player.hp>0&&!buyOpen&&!nadeAct&&!pending&&!netLocked();
 // elle değiştirilen silah satılıp para iadesi alınamaz
 function setSlot(side,i){ delete gifted[side?'sidearm':'primary']; if(side) sidearm=i; else primary=i; if(shopStart) shopStart[side?'sidearm':'primary']=i; }
