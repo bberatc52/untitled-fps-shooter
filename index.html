@@ -3064,18 +3064,22 @@ function newMatch(){
   foe.pers=PERS[settings.pers]?settings.pers:Object.keys(PERS)[Math.random()*3|0]; say('Bot: '+PERS[foe.pers].ad);
   switchWeapon(sidearm); newRound();
 }
+// won: true/false; null = berabere (süre doldu, can oranları eşit)
 function endRound(won){
   if(phase!=='fight') return;
-  if(won) myScore++; else foeScore++;
-  phase='over'; phaseT=5; firing=false; roundResult=won?'TURU KAZANDIN':'TURU KAYBETTİN';
+  const draw=won===null, died=player.hp<=0||foe.hp<=0; // died yoksa tur süreyle bitti
+  if(won) myScore++; else if(!draw) foeScore++;
+  phase='over'; phaseT=5; firing=false; roundResult=draw?'BERABERE':won?'TURU KAZANDIN':'TURU KAYBETTİN';
   credits=reward(credits,won); say('+'+payout(won)+' kredi');
   foe.credits=reward(foe.credits,!won);
-  if(won) for(const g of loadout(foe.g.position,0,[foe.primary,foe.sidearm])) placeDrop({...g,mag:weapons[g.w].size,res:weapons[g.w].maxRes},undefined,'std');
-  if(!won&&player.pos.y>-1) for(const g of loadout(player.pos,player.yaw,[primary,sidearm])) placeDrop(g);
-  if(won){ foe.primary=null; foe.sidearm=2; foe.armor=0; }
-  if(!won){ primary=null; sidearm=2; player.armor=0; }
-  won?sfx.win():sfx.lose(); if(!won){ barkT=0; bark('kazan'); }
+  if(foe.hp<=0) for(const g of loadout(foe.g.position,0,[foe.primary,foe.sidearm])) placeDrop({...g,mag:weapons[g.w].size,res:weapons[g.w].maxRes},undefined,'std');
+  if(player.hp<=0&&player.pos.y>-1) for(const g of loadout(player.pos,player.yaw,[primary,sidearm])) placeDrop(g);
+  // ekipmanı yalnızca ölen kaybeder
+  if(foe.hp<=0){ foe.primary=null; foe.sidearm=2; foe.armor=0; }
+  if(player.hp<=0){ primary=null; sidearm=2; player.armor=0; }
+  if(!draw){ won?sfx.win():sfx.lose(); if(!won){ barkT=0; bark('kazan'); } }
   if(!won) player.vel.set(0,0,0);
+  if(!died){ lastKill=null; return; } // süre: öldürme/ölüm yazılmaz
   if(lastKill?.head){ const f=won?'hk':'dhk'; stats[f]=(stats[f]||0)+1; }
   if(won&&lastKill?.self) killFeed('RAKİP',lastKill.name,'RAKİP',false); // bot kendini öldürdü: sana öldürme yazılmaz
   else if(won){ stats.k++; killFeed('SEN',lastKill?.name??'KOMUT','RAKİP',lastKill?.head); }
@@ -4489,7 +4493,7 @@ addEventListener('mousemove',e=>{ if(!wheel) return; e.stopImmediatePropagation(
   wheel.x+=e.movementX; wheel.y+=e.movementY;
   const d=Math.hypot(wheel.x,wheel.y); if(d>90){ wheel.x*=90/d; wheel.y*=90/d; }
   if(d>25){ wheel.k=Math.round((Math.atan2(wheel.x,-wheel.y)/(Math.PI*2)+1)*5)%5; markWheel(); } },true);
-if(MOBILE){ const b=document.createElement('button'); b.type='button'; b.innerHTML=icon(PINGS[0][1],24); b.setAttribute('aria-label','İşaret'); b.style.cssText='position:fixed;right:10px;top:38%;z-index:6;font-size:22px;padding:8px';
+if(MOBILE){ const b=document.createElement('button'); b.type='button'; b.innerHTML=icon(PINGS[0][1],24); b.setAttribute('aria-label','İşaret'); b.style.cssText='position:fixed;right:10px;top:38%;z-index:6;width:44px;height:44px;margin:0;font-size:22px;padding:8px';
   b.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); wheel?closeWheel(false):openWheel(); }; document.body.append(b); }
 
 function drawCross(root,extra){
@@ -4539,8 +4543,8 @@ function tick(dt){
     if(phaseT<=0){ refillWeapons(); reloadT=0; sfx.stopReload(); phase='fight'; setBarriers(false); setBuy(false); $('timer').textContent=''; banner('SAVAŞ!',.8); sfx.beep(1040); }
   } else if(phase==='fight'){
     updatePlayer(dt); updateCamera(); if(!cheats.ghost) updateFoe(dt);
-    // süre dolunca can oranı yüksek olan alır (eşitse oyuncu)
-    if(phase==='fight'&&phaseT<=-SOLO_ROUND_S) endRound(player.hp/+settings.myHp>=foe.hp/+settings.foeHp);
+    // süre dolunca can oranı yüksek olan alır (eşitse berabere)
+    if(phase==='fight'&&phaseT<=-SOLO_ROUND_S){ const d=player.hp/+settings.myHp-foe.hp/+settings.foeHp; endRound(d>0?true:d<0?false:null); }
   } else {
     if(player.hp>0) updatePlayer(dt); // tur sonunda düşen silahlar toplanabilsin
     if(foe.hp>0&&!cheats.ghost) foeLootAfterRound(dt);
