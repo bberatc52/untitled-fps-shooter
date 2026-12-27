@@ -102,9 +102,9 @@
 #buy button.want,#buy button.want:hover,#buy button.want.vh{opacity:1;background:#ffd23f;border-color:#fff0b0;color:#241c00}#buy button.want svg{fill:#241c00;stroke:#241c00}#buy button.want:disabled{opacity:.5}
 #buy footer{display:flex;gap:8px;margin-top:14px;border-top:1px solid #ffffff40;padding-top:14px}
 #buy footer button{flex:1;height:96px}#buy footer svg{height:48px;margin:auto;display:block}
-#skinRow{display:none}#buy #skinRow{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px 12px;background:#ffffff12;font-size:14px;font-weight:600}
-#buy #skinRow{flex-wrap:wrap;gap:8px}#skinRow button{flex:1;min-width:86px;font-size:12px}
-#skinRow i{display:block;height:22px;margin-bottom:4px;background:#454b56 center/cover}#buy #skinRow button.on{border-color:#c9fff0;background:#8fd6c0;color:#0d211b}
+#skinRow{display:none}#buy #skinRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:13px;font-weight:600}
+#skinRow span{width:100%}#buy #skinRow button{width:44px;height:44px;flex:none;padding:0;font-size:0;border:2px solid #ffffff30}
+#skinRow i{display:block;width:100%;height:100%;background:#454b56 center/64px}#buy #skinRow button.on{border-color:#c9fff0;box-shadow:0 0 0 2px #8fd6c0}
 #buy h5{font-size:18px;border-bottom:1px solid #ffffff30;padding-bottom:8px}
 #buy .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 #buy .stats div{border:1px solid #ffffff30;text-align:center;font-size:11px;padding-top:6px;color:#aab2b6}
@@ -3763,7 +3763,8 @@ function renderBuy(){
   const d=col(); d.innerHTML='<h4>SAVUNMA</h4>'; d.append(card(-1),card(-2),...Object.keys(NADES).map(nadeCard));
   const k=document.createElement('button'); k.className='have'; k.innerHTML=svg(KNIFE)+'COMMANDO KNIFE'+(MOBILE?'':' · '+kn('w3')); k.onmouseenter=k.onfocus=()=>showInfo(KNIFE);
   box.querySelector('footer').append(k);
-  box.querySelector('footer').after(skinRow);
+  const side=box.querySelector('.me-panel');
+  if(getComputedStyle(side).display==='none') box.querySelector('footer').after(skinRow); else side.append(skinRow);
   for(const r of wantList()){
     const b=document.createElement('button'), w=weapons[r.w];
     b.className='want'; b.textContent=r.name+' · '+w.name+' · '+w.price+' ¤ — AL'; b.disabled=credits<w.price; b.onclick=()=>giveGun(r.id);
@@ -4373,10 +4374,11 @@ function showSkin(k){ shownSkin=k; const t=THEMES[k], on=k!=='std', s=on?skinCan
   for(const [v,c] of [['--ring',t[4]],['--edge',t[5]]]) c?$('scope').style.setProperty(v,c):$('scope').style.removeProperty(v);
 }
 function applyTheme(){ showSkin(look.theme);
+  $('skinRow').firstChild.textContent='Silah kaplaması: '+THEMES[look.theme][0];
   for(const n of document.querySelectorAll('[data-skin]')) n.classList.toggle('on',n.dataset.skin===look.theme);
 }
 for(const [k,t] of Object.entries(THEMES)){
-  const n=document.createElement('button'); n.type='button'; n.dataset.skin=k; n.append(document.createElement('i'),t[0]);
+  const n=document.createElement('button'); n.type='button'; n.dataset.skin=k; n.append(document.createElement('i')); n.title=t[0]; n.setAttribute('aria-label',t[0]);
   if(k!=='std') n.firstChild.style.backgroundImage=`url(${skinCanvas(k).c.toDataURL()})`;
   n.onclick=()=>{ look.theme=k; applyTheme(); saveLook(); };
   $('skinRow').append(n); }
