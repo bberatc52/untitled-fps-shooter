@@ -2709,6 +2709,9 @@ const DIFF={
   normal:{view:50, speed:4.3, react:.42, err:.045, dmgK:.55, slow:1.4, track:8,  fov:60, hear:1},
   hard:  {view:65, speed:5.2, react:.25, err:.026, dmgK:.7, slow:1.15, track:13, fov:70, hear:1.25}
 };
+const AIM_LONG=[.03,.24,-.07], AIM_SHORT=[.03,.22,.02]; // nişan alırken silahın kayması (m)
+const MUZZLE={uzun:[-.1,-.07,.97],kisa:[-.04,-.02,.84]};
+MUZZLE.uzunNisan=MUZZLE.uzun.map((v,i)=>v+AIM_LONG[i]); MUZZLE.kisaNisan=MUZZLE.kisa.map((v,i)=>v+AIM_SHORT[i]);
 const foe={pers:'taktik', g:new THREE.Group(), hp:100, armor:0, credits:800, primary:null, sidearm:2};
 // Kişilikler: far/near çatışma mesafesi, cover sipere kaçma canı, hold gözden kaybedince bekleme (sn)
 const PERS={
@@ -2752,10 +2755,15 @@ const foeGun=()=>weapons[foe.primary??foe.sidearm];
     const sh=V([.36,0,0]), l=group('sol',sh.x,0,0,r); // destek kolu: şarjör değiştirirken ayrı hareket eder
     arm(l,V([0,0,0]),V(left).sub(sh),V([.6,-1,0]));
     return gun; };
-  foe.gun=hold('uzun',[[.11,.15,.42,-.1,-.09,.45,dark],[.06,.06,.34,-.1,-.07,.8,metal],[.08,.2,.1,-.1,-.25,.48,metal],[.08,.12,.2,-.1,-.08,.2,vest],[.07,.14,.08,-.1,-.21,.32,dark]],
-    [-.12,-.21,.31],[-.07,-.17,.57]);
-  hold('kisa',[[.09,.1,.28,-.04,-.02,.62,dark],[.04,.04,.08,-.04,-.02,.8,metal],[.075,.03,.095,-.04,-.2,.53,metal],[.07,.05,.05,-.04,-.02,.46,vest],[.07,.15,.09,-.04,-.11,.53,dark]],
-    [-.07,-.11,.53],[.01,-.13,.55]).forEach(o=>o.userData.short=true);
+  const uzun=[[.11,.15,.42,-.1,-.09,.45,dark],[.06,.06,.34,-.1,-.07,.8,metal],[.08,.2,.1,-.1,-.25,.48,metal],[.08,.12,.2,-.1,-.08,.2,vest],[.07,.14,.08,-.1,-.21,.32,dark]];
+  const kisa=[[.09,.1,.28,-.04,-.02,.62,dark],[.04,.04,.08,-.04,-.02,.8,metal],[.075,.03,.095,-.04,-.2,.53,metal],[.07,.05,.05,-.04,-.02,.46,vest],[.07,.15,.09,-.04,-.11,.53,dark]];
+  foe.gun=hold('uzun',uzun,[-.12,-.21,.31],[-.07,-.17,.57]);
+  hold('kisa',kisa,[-.07,-.11,.53],[.01,-.13,.55]).forEach(o=>o.userData.short=true);
+  // nişan duruşu: silah ve eller birlikte göz hizasına kayar
+  const kay=([x,y,z],[dx,dy,dz])=>[x+dx,y+dy,z+dz];
+  const nisan=(ad,boxes,right,left,d)=>{ const g=hold(ad,boxes.map(([w,h,q,x,y,z,m])=>[w,h,q,...kay([x,y,z],d),m]),kay(right,d),kay(left,d)); torso.getObjectByName(ad).visible=false; return g; };
+  nisan('uzunNisan',uzun,[-.12,-.21,.31],[-.07,-.17,.57],AIM_LONG);
+  nisan('kisaNisan',kisa,[-.07,-.11,.53],[.01,-.13,.55],AIM_SHORT).forEach(o=>o.userData.short=true);
   torso.getObjectByName('kisa').visible=false;
   const shade=new THREE.Mesh(new THREE.CircleGeometry(.45,12), new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));
   shade.rotation.x=-Math.PI/2; shade.position.y=.01; foe.g.add(shade);
@@ -2765,7 +2773,7 @@ const foeGun=()=>weapons[foe.primary??foe.sidearm];
 const CROUCH_DROP=.45; // eğilince gövde ve kafanın alçalması (m); model ve vuruş kutuları ortak kullanır
 /* ---- karakter animasyonu: bot, çevrimiçi oyuncular ve zafer ekranı ortak kullanır ---- */
 function rigOf(g){ return g.rig||=(()=>{ const f=n=>g.getObjectByName(n), legs=g.children.filter(o=>o.name==='leg');
-  return {torso:f('torso'),head:f('head'),long:f('uzun'),short:f('kisa'),legs,knees:legs.map(l=>l.children.find(o=>o.name==='knee')),feet:legs.map(l=>l.getObjectByName('foot'))}; })(); }
+  return {torso:f('torso'),head:f('head'),long:f('uzun'),short:f('kisa'),longAim:f('uzunNisan'),shortAim:f('kisaNisan'),legs,knees:legs.map(l=>l.children.find(o=>o.name==='knee')),feet:legs.map(l=>l.getObjectByName('foot'))}; })(); }
 // s: {moved, phase, pitch, crouch, reload(0..1), kick(0..1), pistol, dead}
 function animChar(g,s,dt){
   const r=rigOf(g), a=g.anim||={amp:0,t:Math.random()*6,pitch:0,crouch:0,draw:0,pistol:!!s.pistol};
@@ -2779,9 +2787,11 @@ function animChar(g,s,dt){
     r.knees[i].rotation.x=Math.max(0,Math.cos(p))*.9*a.amp*(1-.7*c)+2.36*c; r.feet[i].rotation.x=-(l.rotation.x+r.knees[i].rotation.x)*c; });
   r.torso.position.y=.82-CROUCH_DROP*c+Math.abs(Math.cos(ph))*.035*a.amp+breath*.006;
   r.torso.rotation.set(.09*a.amp*(1-.7*c)+.02*c-kick*.04, Math.sin(ph)*.07*a.amp, Math.sin(ph)*.025*a.amp);
-  r.head.rotation.set(-a.pitch*.6-r.torso.rotation.x*.7, -r.torso.rotation.y, 0);
-  r.long.visible=!a.pistol; r.short.visible=a.pistol;
-  const rig=a.pistol?r.short:r.long, p=s.reload||0, env=Math.min(1,Math.sin(Math.PI*p)*1.8);
+  a.aim=(a.aim||0)+((s.aim&&!(s.reload>0)&&!s.dead?1:0)-(a.aim||0))*k;
+  const aiming=a.aim>.5;
+  r.head.rotation.set(-a.pitch*.6-r.torso.rotation.x*.7+.06*a.aim, -r.torso.rotation.y, 0);
+  r.long.visible=!a.pistol&&!aiming; r.short.visible=a.pistol&&!aiming; r.longAim.visible=!a.pistol&&aiming; r.shortAim.visible=a.pistol&&aiming;
+  const rig=a.pistol?(aiming?r.shortAim:r.short):(aiming?r.longAim:r.long), p=s.reload||0, env=Math.min(1,Math.sin(Math.PI*p)*1.8);
   rig.rotation.set(-a.pitch-r.torso.rotation.x-kick*.13+env*.4+a.draw*.8+(s.dead?.9:0)+breath*.012+Math.sin(ph*2)*.03*a.amp,
     -r.torso.rotation.y*.7, -env*.35);
   rig.position.z=-kick*.07;
@@ -5416,15 +5426,21 @@ function onNet(m){
   }
   else if(m.t==='shot'){
     if(![m.x,m.y,m.z,m.yaw,m.pitch].every(Number.isFinite)) return;
-    shotFx(V3(m.x,m.y,m.z),m.yaw,m.pitch,!!m.q);
+    shotFx(V3(m.x,m.y,m.z),m.yaw,m.pitch,!!m.q,m.id);
     specShot(m.id);
     const who=ents.get(m.id); if(who) who.kick=1;
   }
 }
-function shotFx(from,yaw,pitch,quiet){
+// görünen rakibin namlu ucu (dünya konumu); model görünmüyorsa null
+function muzzleOf(id){
+  const g=ents.get(id)?.g; if(!g?.visible) return null;
+  const r=rigOf(g), rig=[r.long,r.short,r.longAim,r.shortAim].find(o=>o.visible);
+  g.updateWorldMatrix(true,true); return rig.localToWorld(V3(...MUZZLE[rig.name]));
+}
+function shotFx(from,yaw,pitch,quiet,id){
   const c=Math.cos(pitch), d=V3(-Math.sin(yaw)*c,Math.sin(pitch),-Math.cos(yaw)*c);
   const end=from.clone().addScaledVector(d,Math.min(80,rayWorld(from,d,80)));
-  tracer(from.clone().addScaledVector(d,.9), end, 0xff7040);
+  tracer(muzzleOf(id)||from.clone().addScaledVector(d,.9), end, 0xff7040);
   barrierHit(end,d);
   const s=spatial(from); muffled(s.cut,()=>sfx.foe(s.v*(quiet?.25:1),s.pan));
 }
@@ -5814,7 +5830,7 @@ function botStep(b,dt){
       b.pitch=Math.atan2(seen.at.y-eye.y,near)+(hit?0:rand(-.08,.08));
       const yaw=b.yaw+(hit?0:rand(-.08,.08));
       send({t:'shot',id:b.id,x:eye.x,y:eye.y,z:eye.z,yaw,pitch:b.pitch});
-      if(online){ shotFx(eye,yaw,b.pitch); specShot(b.id); }
+      if(online){ shotFx(eye,yaw,b.pitch,false,b.id); specShot(b.id); }
       if(hit) send({t:'hit',from:b.id,to:seen.o.id,dmg,head,name:w.name});
     }
     // çatışmada sağa sola kayar, engele çarpınca yön değiştirir
@@ -5911,7 +5927,7 @@ function updateRemotes(dt){
     if(e.g.userData.sk!==e.sk){ e.g.userData.sk=e.sk; bodySkin(e.g,skinOf(e.sk)); }
     const gw=weapons[e.w||0];
     e.kick=Math.max(0,(e.kick||0)-dt*8);
-    animChar(e.g,{moved, phase:e.walk, pitch:e.vp, crouch:+e.c||0, reload:clamp(+e.r||0,0,1), kick:e.kick,
+    animChar(e.g,{moved, phase:e.walk, pitch:e.vp, crouch:+e.c||0, reload:clamp(+e.r||0,0,1), kick:e.kick, aim:!!e.a,
       pistol:!!(gw?.side||gw?.melee), dead:e.hp<=0},dt);
     e.flinch=Math.max(0,e.flinch-dt);
     e.fallT=e.hp<=0?(e.fallT||0)+dt:0;
