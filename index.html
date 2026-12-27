@@ -44,6 +44,7 @@
   .tabs{display:flex;gap:6px;margin-bottom:8px}.screen .tabs button{margin:0;padding:9px 4px;font-size:12px}
   .screen .tabs button.on{background:#e6ebf1;color:#20252c}
   #xPrev{position:relative;height:110px;margin-bottom:6px;background:linear-gradient(135deg,#5b6b80,#2b3448 55%,#8b7a62)}
+  #xPrev::after{content:attr(data-p);position:absolute;left:8px;top:6px;font:700 12px sans-serif;color:#fff;text-shadow:0 0 3px #000}
   #xPrev .xh{position:absolute;left:50%;top:50%}
   .note{font-size:12px;opacity:.7;margin-top:10px}
   #hit{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;opacity:0;color:#fff;font:700 26px/24px sans-serif;text-align:center}
@@ -101,6 +102,9 @@
 #buy button.want,#buy button.want:hover,#buy button.want.vh{opacity:1;background:#ffd23f;border-color:#fff0b0;color:#241c00}#buy button.want svg{fill:#241c00;stroke:#241c00}#buy button.want:disabled{opacity:.5}
 #buy footer{display:flex;gap:8px;margin-top:14px;border-top:1px solid #ffffff40;padding-top:14px}
 #buy footer button{flex:1;height:96px}#buy footer svg{height:48px;margin:auto;display:block}
+#skinRow{display:none}#buy #skinRow{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px 12px;background:#ffffff12;font-size:14px;font-weight:600}
+#buy #skinRow{flex-wrap:wrap;gap:8px}#skinRow button{flex:1;min-width:86px;font-size:12px}
+#skinRow i{display:block;height:22px;margin-bottom:4px;background:#454b56 center/cover}#buy #skinRow button.on{border-color:#c9fff0;background:#8fd6c0;color:#0d211b}
 #buy h5{font-size:18px;border-bottom:1px solid #ffffff30;padding-bottom:8px}
 #buy .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 #buy .stats div{border:1px solid #ffffff30;text-align:center;font-size:11px;padding-top:6px;color:#aab2b6}
@@ -111,10 +115,9 @@
 #timer{top:96px;width:100%;text-align:center;font-weight:700;pointer-events:none;text-shadow:0 1px 3px #000}
 #chat{left:18px;bottom:110px;width:min(360px,80vw);font-size:14px;text-shadow:0 1px 2px #000;z-index:4;pointer-events:none}
 #cin{width:100%;background:#000a;color:#fff;border:1px solid #6fd0ff;padding:6px;pointer-events:auto}
-#scope{inset:0;pointer-events:none;background:linear-gradient(#000,#000) 50%/1px 100% no-repeat,linear-gradient(#000,#000) 50%/100% 1px no-repeat,radial-gradient(circle,#0000 calc(var(--vmin,1vmin)*34),#000 calc(var(--vmin,1vmin)*34.5))}
+#scope{inset:0;pointer-events:none;background:linear-gradient(#000,#000) 50%/1px 100% no-repeat,linear-gradient(#000,#000) 50%/100% 1px no-repeat,radial-gradient(circle,#0000 calc(var(--vmin,1vmin)*34),var(--ring,#000) calc(var(--vmin,1vmin)*34.3),var(--ring,#000) calc(var(--vmin,1vmin)*35),var(--edge,#000) calc(var(--vmin,1vmin)*35.6))}
 #buy[hidden],#cin[hidden],#scope[hidden]{display:none}
-#scope.optic{background:radial-gradient(circle,#ff4d4d 0 2px,#0000 3px),linear-gradient(#5dff7a,#5dff7a) 50% calc(50% + calc(var(--vmin,1vmin)*9))/1px calc(var(--vmin,1vmin)*14) no-repeat,linear-gradient(90deg,#000 0 30%,#0000 30% 70%,#000 70%) 50% 50%/calc(var(--vmin,1vmin)*36) 1px no-repeat,radial-gradient(circle,#0000 calc(var(--vmin,1vmin)*37),#5dff7a calc(var(--vmin,1vmin)*37.3),#000 calc(var(--vmin,1vmin)*38))}
-#range{position:absolute;left:0;right:0;top:calc(50% + calc(var(--vmin,1vmin)*24));text-align:center;font:700 14px sans-serif;color:#5dff7a;text-shadow:0 1px 3px #000;white-space:pre}
+#scope.optic{background:radial-gradient(circle,#ff4d4d 0 2px,#0000 3px),linear-gradient(var(--ring,#5dff7a),var(--ring,#5dff7a)) 50% calc(50% + calc(var(--vmin,1vmin)*9))/1px calc(var(--vmin,1vmin)*14) no-repeat,linear-gradient(90deg,#000 0 30%,#0000 30% 70%,#000 70%) 50% 50%/calc(var(--vmin,1vmin)*36) 1px no-repeat,radial-gradient(circle,#0000 calc(var(--vmin,1vmin)*37),var(--ring,#5dff7a) calc(var(--vmin,1vmin)*37.3),var(--edge,#000) calc(var(--vmin,1vmin)*38))}
   #feed{position:absolute;right:16px;top:204px;text-align:right;font:700 14px sans-serif}
   #feed div{background:rgba(0,0,0,.6);padding:6px 10px;margin-bottom:4px;border-radius:4px;animation:fade 4s forwards}
   .dn{position:absolute;transform:translate(-50%,-50%);font:800 18px sans-serif;color:#fff;animation:rise .8s forwards}
@@ -316,7 +319,7 @@
   #rotate{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:#10151c;color:#fff;font:700 20px/1.6 sans-serif}
   @media(orientation:portrait){html.mobile #rotate{display:flex}}
   /* İzleyici modu: izlenen oyuncunun HUD'u görünür, yalnızca kendimize ait uyarılar gizlenir */
-  body.spectating :is(#hit,#dir,#tip,#take,#range){visibility:hidden!important}
+  body.spectating :is(#hit,#dir,#tip,#take){visibility:hidden!important}
   body.spectating #hud{z-index:1}
   body.spectating #touch>:not(#tPause,#tLobby,#tSys),body.spectating #tSys>:not(#tPause,#tLobby){display:none!important}
 </style>
@@ -358,7 +361,8 @@
 <div id="board" hidden></div>
 <div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:8"></div>
 
-<div id="scope" hidden><span id="range"></span></div><div id="timer"></div>
+<div id="skinRow"><span>Silah kaplaması</span></div>
+<div id="scope" hidden></div><div id="timer"></div>
 <div id="chat"><div id="log"></div><input id="cin" maxlength="80" autocomplete="off" hidden></div>
 <div id="buy" hidden></div>
 <!-- Ana menü -->
@@ -401,16 +405,7 @@
 <!-- Ayarlar -->
 <div id="mSet" class="screen hidden"><div class="box">
   <h2>AYARLAR</h2>
-  <div class="tabs"><button type="button" data-tab="tGen" class="on">GENEL</button><button type="button" data-tab="tLook">GÖRÜNÜM</button><button type="button" data-tab="tGfx">GRAFİK</button><button type="button" data-tab="tCross">NİŞANGÂH</button></div>
-  <div id="tLook" class="hidden">
-<label class="row">Silah teması <select id="lTheme"></select></label>
-<label class="row">Nişangâh profili <select id="lSlot"><option value="rifle">Tüfek / diğer</option><option value="sniper">PINNACLE</option><option value="pistol">Tabanca</option></select></label>
-<label class="row">Renk <input type="color" id="lColor"></label>
-<label class="row">Uzunluk <input type="range" id="lLen" min="2" max="24"></label>
-<label class="row">Kalınlık <input type="range" id="lThick" min="1" max="6"></label>
-<label class="row">Aralık <input type="range" id="lGap" min="0" max="20"></label>
-<button type="button" id="lReset">Genel nişangâha dön</button>
-</div>
+  <div class="tabs"><button type="button" data-tab="tGen" class="on">GENEL</button><button type="button" data-tab="tGfx">GRAFİK</button><button type="button" data-tab="tCross">NİŞANGÂH</button></div>
 <div id="tGen">
   <label class="row">Fare hassasiyeti <input type="range" id="sSens" min="0.3" max="2.5" step="0.1"></label>
   <label class="row">Ses seviyesi <input type="range" id="sVol" min="0" max="1" step="0.05"></label>
@@ -456,6 +451,7 @@
     <label class="row">Stil
       <select id="sXStyle"><option value="cross">Artı</option><option value="t">T şekli</option><option value="dot">Sadece nokta</option></select>
     </label>
+    <label class="row">Silah profili <select id="sXProf"><option value="all">Genel</option><option value="rifle">Tüfek / diğer</option><option value="sniper">PINNACLE</option><option value="pistol">Tabanca</option></select></label>
     <label class="row">Renk <input type="color" id="sXColor"></label>
     <label class="row">Çizgi uzunluğu <input type="range" id="sXLen" min="2" max="20" step="1"></label>
     <label class="row">Kalınlık <input type="range" id="sXThick" min="1" max="6" step="1"></label>
@@ -627,10 +623,12 @@ let layered = false;                            // katlı harita: yüksekteki pa
 const settings = {map:'arena', diff:'normal', pers:'random', limit:'5', sens:1, vol:.6, music:.5, amb:.6, fov:75,  res:'0.65', cap:'0', shadow:true, fps:true,
   bright:1, contrast:1, sat:1, shadowQ:'2048', fog:'near', muzzle:true, tracer:true, sparks:true, shells:true, flash:1, hitmark:true, bob:1, breath:1, adsSens:1, money:'800', buyTime:'15', myHp:'100', foeHp:'100',
   noise:.6, normal:1, ao:1, sss:1, bloom:.5,
-  xColor:'#eafcff', xStyle:'cross', xLen:8, xThick:2, xGap:4, xAlpha:1, xOutline:true, xDot:false, xDyn:true};
+  xColor:'#eafcff', xStyle:'dot', xLen:8, xThick:2, xGap:4, xAlpha:1, xOutline:true, xDot:false, xDyn:true};
 try{ Object.assign(settings, JSON.parse(localStorage.getItem('yikinti1v1')||'{}')); }catch(e){}
 if(!['arena','kasbah','ucurum'].includes(settings.map)) settings.map='arena';
 const saveSettings = () => { try{ localStorage.setItem('yikinti1v1', JSON.stringify(settings)); }catch(e){} };
+// eski kayıtlar bir kez nokta nişangâha geçer; sonraki seçim korunur
+if(!settings.dotDefault){ settings.xStyle='dot'; settings.dotDefault=true; saveSettings(); }
 
 /* ===================== TUŞ ATAMALARI ===================== */
 // [eylem, varsayılan tuş, açıklama]. Oyun kodu varsayılan kodlarla çalışır; basılan tuş canon() ile ona çevrilir.
@@ -3743,6 +3741,8 @@ function fadeBuy(box,old){
     if(o.icon) b.querySelector('svg')?.animate([{...o.icon,offset:0}],{duration:100,easing:'linear'});
   }
 }
+// satın alma menüsü her çizimde yenilenir; kaplama satırı aynı öğe olarak geri eklenir
+const skinRow=$('skinRow');
 function renderBuy(){
   const box=$('buy'), again=!!box.firstElementChild, old=buyColors(box);
   box.innerHTML=`<div class="wrap"><div class="top"><span id="bTime">0:${String(Math.max(0,Math.ceil(phaseT))).padStart(2,'0')}</span><button class="x" aria-label="Kapat">✕</button></div>
@@ -3761,6 +3761,7 @@ function renderBuy(){
   const d=col(); d.innerHTML='<h4>SAVUNMA</h4>'; d.append(card(-1),card(-2),...Object.keys(NADES).map(nadeCard));
   const k=document.createElement('button'); k.className='have'; k.innerHTML=svg(KNIFE)+'COMMANDO KNIFE'+(MOBILE?'':' · '+kn('w3')); k.onmouseenter=k.onfocus=()=>showInfo(KNIFE);
   box.querySelector('footer').append(k);
+  box.querySelector('footer').after(skinRow);
   for(const r of wantList()){
     const b=document.createElement('button'), w=weapons[r.w];
     b.className='want'; b.textContent=r.name+' · '+w.name+' · '+w.price+' ¤ — AL'; b.disabled=credits<w.price; b.onclick=()=>giveGun(r.id);
@@ -3984,7 +3985,7 @@ function shoot(heavy){
       if(Math.min(tb,th)<t){ t=Math.min(tb,th); best=tg; head=th<=tb+.04; } // boyun çizgisinde kafa sayılır; kutular büyütülmedi
     }
     const end=origin.clone().addScaledVector(d,t);
-    if(n<3) tracer(muzzle,end,0xffd58a);
+    if(n<3) tracer(muzzle,end,THEMES[look.theme][4]??0xffd58a);
     if(best){
       const h=hits.get(best)||{total:0,head:false,point:end};
       h.total+=w.dmg*(head?HEAD_MULT.gun:1)*dmgAt(w,t);
@@ -4188,11 +4189,7 @@ function updateWeapon(dt){
   m.position.z+=spr*.08*(1-.6*ads); m.position.y+=spr*.022*k;
   m.rotation.x+=spr*.27*(1-.85*ads); m.rotation.z+=spr*.085*rollDir*k;
   const scoped=w.scope&&ads>.85&&player.hp>0; $('scope').hidden=!scoped; $('scope').className=w.optic?'optic':'';
-  if(scoped&&w.optic){ const o=camera.position, d=camera.getWorldDirection(V3()); let t=rayWorld(o,d,80);
-    const veil=MAPS[curMap].day?scene.fog.near+(scene.fog.far-scene.fog.near)*.5:80; // sis ötesi ölçülmez
-    for(const {p} of targets()) if(o.distanceTo(V3(p.x,p.y+1.2,p.z))<veil&&!smoked(o,V3(p.x,p.y+1.2,p.z))) t=Math.min(t,rayBox(o,d,V3(p.x-.42,p.y,p.z-.42),V3(p.x+.42,p.y+1.92,p.z+.42)));
-    if(t>=veil) t=80; const dm=w.dmg*dmgAt(w,t); set('range',(t<80?Math.round(t)+' m':'-- m')+'  |  gövde '+Math.round(dm)+'  kafa '+Math.round(dm*HEAD_MULT.gun)+'  |  '+(opticHi?'4×':'2.5×')+(MOBILE?' (ZOOM)':' (tekerlek)')); }
-  else set('range',''); m.visible=!scoped&&player.hp>0;
+  m.visible=!scoped&&player.hp>0;
   if(w.melee&&swing>0){ swing-=dt; const t=clamp(1-swing/swingDur,0,1), a=Math.sin(Math.PI*t);
     if(swingDur>.4){ // sağ tık: sağ alttan saplama (geri çek → yukarı-ileri sapla → kısa tut → topla)
       const ara=(x,y,u)=>{ const q=clamp((t-x)/(y-x),0,1); return u(q); }, yumusak=q=>q*q*(3-2*q), sert=q=>1+2.6*Math.pow(q-1,3)+1.6*Math.pow(q-1,2); // hedefi aşıp geri oturur
@@ -4275,24 +4272,93 @@ function padTick(dt){
   else foePad.h=0;
 }
 // görünüm: bozuk kayıt varsayılana döner
-const THEMES={std:['Varsayılan'],black:['Mat Siyah',0x17181a,.2,.85],sand:['Çöl Kum',0xb39a6b,.25,.75],neon:['Neon Cyan',0x19c7d4,.55,.3],steel:['Fırçalanmış Çelik',0xaab2ba,.9,.38],carbon:['Kırmızı Karbon',0x7a1518,.65,.3]};
-const themeMats=[gm,gm2,matSteel,matDarkSteel], themeBase=themeMats.map(m=>[m.color.getHex(),m.metalness,m.roughness]);
+// kaplamalar: [ad, metallik, pürüzlülük, parlama]
+const THEMES={std:['Varsayılan'],lava:['Lav Damarı',.35,.6,1.3,'#ff5a14','#240803'],circuit:['Neon Devre',.5,.35,1.1,'#14ebff','#061326'],damascus:['Altın Şam',.75,.3,.08,'#e8b440','#1f1404'],tiger:['Kaplan',.2,.55,0,'#ff9a1f','#1c0d02'],galaxy:['Galaksi',.45,.35,.6,'#b060ff','#120726']};
 const look={theme:'std',x:{}};
 try{ const d=JSON.parse(localStorage.getItem('yikinti_look')); if(Object.hasOwn(THEMES,d.theme)) look.theme=d.theme;
   for(const k of ['rifle','sniper','pistol']){ const v=d.x?.[k];
     if(v&&/^#[0-9a-f]{6}$/i.test(v.xColor)&&['xLen','xThick','xGap'].every(n=>Number.isFinite(v[n])&&v[n]>=0&&v[n]<=30)) look.x[k]={xColor:v.xColor,xLen:v.xLen,xThick:v.xThick,xGap:v.xGap}; } }catch(e){}
 const saveLook=()=>{ try{ localStorage.setItem('yikinti_look',JSON.stringify(look)); }catch(e){} };
-function applyTheme(){ const t=THEMES[look.theme]; themeMats.forEach((m,i)=>{ const [c,me,r]=themeBase[i];
-  m.color.setHex(t[1]??c); if(t[1]!==undefined&&i%2) m.color.multiplyScalar(.55); m.metalness=t[2]??me; m.roughness=t[3]??r; }); }
-function crossCfg(root){ if(root.id!=='cross') return settings; const w=weapons[cur]; return {...settings,...look.x[w.name==='PINNACLE'?'sniper':w.side?'pistol':'rifle']}; }
-{ $('lTheme').innerHTML=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t[0]}</option>`).join(''); $('lTheme').value=look.theme; applyTheme();
-  const F=[['lColor','xColor'],['lLen','xLen'],['lThick','xThick'],['lGap','xGap']];
-  const show=()=>{ const v={...settings,...look.x[$('lSlot').value]}; for(const [id,k] of F) $(id).value=v[k]; };
-  $('lTheme').onchange=()=>{ look.theme=$('lTheme').value; applyTheme(); saveLook(); };
-  $('lSlot').onchange=$('tLook').onpointerenter=show;
-  for(const [id] of F) $(id).oninput=()=>{ look.x[$('lSlot').value]=Object.fromEntries(F.map(([i,k])=>[k,k==='xColor'?$(i).value:+$(i).value])); saveLook(); };
-  $('lReset').onclick=()=>{ delete look.x[$('lSlot').value]; saveLook(); show(); };
-  show(); }
+function crossCfg(root){ if(root.id!=='cross') return {...settings,...look.x[$('sXProf').value]}; const w=weapons[cur]; return {...settings,...look.x[w.name==='PINNACLE'?'sniper':w.side?'pistol':'rifle']}; }
+// desenler döşenebilir: gürültü ve dalgalar kenarda kendini tekrar eder
+const skinHash=(x,y)=>{ const v=Math.sin(x*127.1+y*311.7)*43758.5453; return v-Math.floor(v); };
+function skinNoise(u,v,f){ const x=u*f, y=v*f, i=Math.floor(x), j=Math.floor(y), s=t=>t*t*(3-2*t), a=s(x-i), b=s(y-j);
+  const h=(p,q)=>skinHash((p%f+f)%f+f*7,(q%f+f)%f);
+  return (h(i,j)*(1-a)+h(i+1,j)*a)*(1-b)+(h(i,j+1)*(1-a)+h(i+1,j+1)*a)*b; }
+const skinFbm=(u,v,f)=>skinNoise(u,v,f)*.57+skinNoise(u,v,f*2)*.29+skinNoise(u,v,f*4)*.14;
+const skinMix=(a,b,t)=>{ t=Math.max(0,Math.min(1,t)); return a.map((c,i)=>c+(b[i]-c)*t); };
+// hücre kenarına uzaklık (çatlaklar için)
+function skinCrack(u,v,f){ const x=u*f, y=v*f, i=Math.floor(x), j=Math.floor(y); let a=9,b=9;
+  for(let q=j-1;q<=j+1;q++) for(let p=i-1;p<=i+1;p++){ const P=(p+f)%f, Q=(q+f)%f, d=Math.hypot(p+skinHash(P,Q)-x,q+skinHash(Q+19,P+5)-y);
+    if(d<a){ b=a; a=d; } else if(d<b) b=d; }
+  return b-a; }
+const SKINS={
+  lava(u,v){ const w=(skinFbm(u,v,4)-.5)*.12, e=skinCrack((u+w+1)%1,(v+w+1)%1,5), rock=skinFbm(u,v,16);
+    let c=[14+rock*30,11+rock*18,12+rock*16];
+    c=skinMix(c,[190,30,0],1-e/.2); c=skinMix(c,[255,140,10],1-e/.09); return skinMix(c,[255,235,130],1-e/.035); },
+  circuit(u,v){ const N=10, i=Math.floor(u*N), j=Math.floor(v*N), x=u*N-i-.5, y=v*N-j-.5, h=skinHash(i,j);
+    const col=skinHash(j,i+3)>.72?[255,40,190]:[20,235,255];
+    const line=h<.4?Math.abs(y):h<.7?Math.abs(x):Math.min(Math.hypot(x+.5,y+.5),Math.hypot(x-.5,y-.5))-.5;
+    const pad=h>.82?Math.abs(Math.hypot(x,y)-.22):9;
+    let c=[8,14,30].map(k=>k+skinNoise(u,v,32)*10);
+    if(Math.abs(line)<.055||pad<.06) c=col;
+    return c; },
+  damascus(u,v){ const w=skinFbm(u,v,3)*5+skinFbm(u,v,8)*1.5, t=Math.abs(Math.sin((v*9+w)*Math.PI));
+    return skinMix(skinMix([62,38,8],[214,160,48],t*1.6),[255,236,160],(t-.78)*5); },
+  tiger(u,v){ const w=skinFbm(u,v,4)*2.6, s=Math.sin((u*6+w+Math.sin(v*Math.PI*4)*.35)*Math.PI*2), g=skinNoise(u,v,64)*24;
+    const base=skinMix([238,112,12],[255,178,48],skinFbm(u,v,3)*1.8-.4).map(c=>c+g-12);
+    return skinMix(base,[18,11,8],(s-.45+skinNoise(u,v,12)*.5-.25)*7); },
+  galaxy(u,v){ const w=skinFbm(u,v,4), n=skinFbm((u+w*.5)%1,(v+w*.3)%1,3);
+    let c=skinMix([7,5,24],[108,36,168],(n-.36)*4); c=skinMix(c,[30,150,215],(skinFbm(v,u,4)-.55)*4); c=skinMix(c,[255,120,200],(n-.66)*5);
+    const s=skinHash(Math.floor(u*128),Math.floor(v*128)); return s>.985?skinMix(c,[255,255,255],(s-.985)*90):c; }
+};
+const skinCache={};
+function skinCanvas(k){ if(skinCache[k]) return skinCache[k];
+  const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), img=x.createImageData(256,256);
+  for(let j=0;j<256;j++) for(let i=0;i<256;i++){ const p=(j*256+i)*4, [r,g,b]=SKINS[k](i/256,j/256); img.data.set([r,g,b,255],p); }
+  x.putImageData(img,0,0); const tex=new THREE.CanvasTexture(c); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4;
+  return skinCache[k]={c,tex}; }
+const skinU={skinOn:{value:0},skinMap:{value:null},skinGlow:{value:0}};
+// pirinç süsler ayrı malzeme alır (kovan ve mermiler sarı kalır)
+const gunAccent=brass.clone();
+for(const root of wScene.children) root.traverse(o=>{ if(o===root||o.material!==brass) return;
+  for(let n=o;n;n=n.parent) if(n===drum) return; o.material=gunAccent; });
+// bıçağın namlusu, balçağı ve kabzası da kaplanır; keskin ağız gümüş kalır
+const knifeMats=new Set();
+weapons[KNIFE].model.traverse(o=>{ const m=o.material; if(o.isMesh&&m.isMeshStandardMaterial&&m.color.getHex()!==0xeef3f7) knifeMats.add(m); });
+// malzeme → desen parlaklığı: gövde 1, koyu parçalar .6, kabza ve dipçik .65, süsler .4
+const skinDims=new Map([[gm,1],[gm2,.6],[matSteel,1],[matDarkSteel,.6],[gWood,.65],[sleeve,.65],[red,.65],[gunAccent,.4]]);
+for(const m of knifeMats) if(!skinDims.has(m)) skinDims.set(m,m.map?.65:1);
+const themeMats=[...skinDims.keys()], themeBase=themeMats.map(m=>[m.metalness,m.roughness]);
+themeMats.forEach(m=>{ const dim={value:skinDims.get(m)};
+  m.onBeforeCompile=sh=>{ addSSS(sh,.45); Object.assign(sh.uniforms,skinU,{skinDim:dim});
+    sh.vertexShader='attribute vec3 aSkin,aSkinN;\nvarying vec3 vSkin,vSkinN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSkin=aSkin; vSkinN=aSkinN;');
+    sh.fragmentShader='uniform float skinOn,skinGlow,skinDim;\nuniform sampler2D skinMap;\nvarying vec3 vSkin,vSkinN;\n'+sh.fragmentShader
+      .replace('#include <map_fragment>',`#include <map_fragment>
+      vec3 sn=abs(vSkinN); vec2 suv=sn.x>=max(sn.y,sn.z)?vSkin.zy:(sn.y>=sn.z?vSkin.zx:vSkin.xy);
+      vec3 skinC=texture2D(skinMap,suv*2.4).rgb;
+      diffuseColor.rgb=mix(diffuseColor.rgb,skinC*skinDim,skinOn);`)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      totalEmissiveRadiance+=skinC*skinGlow*skinDim*smoothstep(.12,.7,max(skinC.r,max(skinC.g,skinC.b)));`); };
+  m.customProgramCacheKey=()=>'skin'; });
+// desen parçalar arasında kesilmesin diye her köşenin silah içindeki konumu saklanır
+for(const root of wScene.children) root.traverse(o=>{ if(!o.isMesh||!themeMats.includes(o.material)) return;
+  const M=new THREE.Matrix4(); for(let n=o;n!==root;n=n.parent){ n.updateMatrix(); M.premultiply(n.matrix); }
+  const geo=o.geometry.clone(), p=geo.attributes.position.clone().applyMatrix4(M), nr=geo.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M));
+  geo.setAttribute('aSkin',p); geo.setAttribute('aSkinN',nr); o.geometry=geo; });
+function applyTheme(){ const t=THEMES[look.theme], on=look.theme!=='std', s=on?skinCanvas(look.theme):null;
+  skinU.skinOn.value=on?1:0; skinU.skinMap.value=s&&s.tex; skinU.skinGlow.value=on?t[3]:0;
+  themeMats.forEach((m,i)=>{ if(!m.isMeshStandardMaterial) return; m.metalness=on?t[1]:themeBase[i][0]; m.roughness=on?t[2]:themeBase[i][1]; });
+  gunAccent.emissive.setHex(on?0:0x2a1c00);
+  for(const [v,c] of [['--ring',t[4]],['--edge',t[5]]]) c?$('scope').style.setProperty(v,c):$('scope').style.removeProperty(v);
+  for(const n of document.querySelectorAll('[data-skin]')) n.classList.toggle('on',n.dataset.skin===look.theme);
+}
+for(const [k,t] of Object.entries(THEMES)){
+  const n=document.createElement('button'); n.type='button'; n.dataset.skin=k; n.append(document.createElement('i'),t[0]);
+  if(k!=='std') n.firstChild.style.backgroundImage=`url(${skinCanvas(k).c.toDataURL()})`;
+  n.onclick=()=>{ look.theme=k; applyTheme(); saveLook(); };
+  $('skinRow').append(n); }
+applyTheme();
 // işaret çarkı
 const PINGS=[['Burası','M12 22C8 16 5 13 5 9a7 7 0 0 1 14 0c0 4-3 7-7 13zM12 6.5a2.5 2.5 0 1 0 .1 0','#6dffb0'],['Bekle','M12 2a10 10 0 1 0 .1 0M9.5 8v8M14.5 8v8','#ffd040'],['Düşman','M12 3L22 20H2zM12 9v5M12 16.5v1','#ff5a5a'],['Yardım','M9 3h6v6h6v6h-6v6H9v-6H3V9h6z','#6fd8ff'],['Bomba','M10 8a7 7 0 1 0 .1 0M14.5 10L18 6.5M18 6.5q1-4 4-3M17 2v2M20.5 8H23','#ffa040']];
 const pings=[]; let wheel=null, pingAt=0;
@@ -4363,7 +4429,7 @@ function drawCross(root,extra){
   put(l,L,T,-g-L,-T/2,lines); put(r,L,T,g,-T/2,lines); put(u,T,L,-T/2,-g-L,st==='cross'); put(d,T,L,-T/2,g,lines);
   const D=st==='dot'?T+2:T; put(dot,D,D,-D/2,-D/2,st==='dot'||q.xDot); dot.style.borderRadius='50%';
 }
-const previewCross=()=>{ const el=document.querySelector('#xPrev .xh'); drawCross(el,0); el.style.opacity=settings.xAlpha; };
+const previewCross=()=>{ const el=document.querySelector('#xPrev .xh'), o=$('sXProf'); $('xPrev').dataset.p=o.options[o.selectedIndex].text; el._cross=null; drawCross(el,0); el.style.opacity=settings.xAlpha; };
 function set(id,v){ if(cache[id]!==v){ cache[id]=v; $(id).textContent=v; } }
 // visibility: yer korunur, silah adı kaymaz
 function showAmmo(on){ $('mag').parentElement.style.visibility=on?'':'hidden'; }
@@ -4463,10 +4529,19 @@ for(const [id,key] of [['sMap','map'],['sDiff','diff'],['sPers','pers'],['sLimit
   el.oninput=()=>{ settings[key]=check?el.checked:el.value;
     saveSettings(); applySettings(); };
 }
+// renk, uzunluk, kalınlık ve boşluk seçili profile yazılır; diğer ayarlar her zaman geneldir
+const XP=[['sXColor','xColor'],['sXLen','xLen'],['sXThick','xThick'],['sXGap','xGap']];
+const showProf=()=>{ const v={...settings,...look.x[$('sXProf').value]}; for(const [id,k] of XP) $(id).value=v[k]; previewCross(); };
+for(const [id] of XP){ const general=$(id).oninput;
+  $(id).oninput=()=>{ const p=$('sXProf').value; if(p==='all') return general();
+    look.x[p]=Object.fromEntries(XP.map(([i,k])=>[k,k==='xColor'?$(i).value:+$(i).value])); saveLook(); previewCross(); }; }
+$('sXProf').onchange=showProf;
+for(const ev of ['input','change']) $('tCross').addEventListener(ev,previewCross); // her değişiklikte önizleme yeniden çizilir
 previewCross();
 $('sMap').addEventListener('input',()=>loadMap(settings.map)); // menü arka planında önizleme
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>document.querySelectorAll('[data-tab]').forEach(o=>{ o.classList.toggle('on',o===b); $(o.dataset.tab).classList.toggle('hidden',o!==b); }));
-$('xReset').onclick=()=>{ for(const [id,v] of [['sXStyle','cross'],['sXColor','#eafcff'],['sXLen',8],['sXThick',2],['sXGap',4],['sXAlpha',1],['sXOut',true],['sXDot',false],['sXDyn',true]]){ const el=$(id); if(el.type==='checkbox') el.checked=v; else el.value=v; el.oninput(); } };
+$('xReset').onclick=()=>{ const p=$('sXProf').value; if(p!=='all'){ delete look.x[p]; saveLook(); return showProf(); } // profil genele döner
+  for(const [id,v] of [['sXStyle','dot'],['sXColor','#eafcff'],['sXLen',8],['sXThick',2],['sXGap',4],['sXAlpha',1],['sXOut',true],['sXDot',false],['sXDyn',true]]){ const el=$(id); if(el.type==='checkbox') el.checked=v; else el.value=v; el.oninput(); } };
 
 /* ===================== TUŞ ATAMA EKRANI ===================== */
 if(!MOBILE){
@@ -5827,7 +5902,7 @@ function specView(dt){
   if(w.melee){ w.pose(0); m.rotation.x+=.18; m.rotation.y+=.22; } else m.getObjectByName('sol')?.position.set(0,0,0);
   flash.visible=settings.muzzle&&specFlash>0&&!scoped;
   flash.position.set(m.position.x,m.position.y+.012,m.position.z+w.muzzleZ*.8);
-  $('scope').hidden=!scoped; $('scope').className=w.optic?'optic':''; set('range','');
+  $('scope').hidden=!scoped; $('scope').className=w.optic?'optic':'';
   $('cross').style.visibility=''; $('cross').style.opacity=specAds>.5?0:settings.xAlpha;
   if(e.hp<specHp) dmgFlash=.7;
   specHp=e.hp;
