@@ -257,6 +257,7 @@
   #tTake{left:50%;top:336px;transform:translateX(-50%);min-width:200px!important;background:#000a!important}
   #tSys,#tMisc{position:absolute;right:10px;display:flex;gap:6px}
   #tSys{top:10px}#tMisc{top:60px}
+  #touch #tPing{right:10px;top:205px;width:44px;height:44px;min-width:0;padding:0}
   #tSlots{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);display:flex;gap:6px}
   #touch :is(#tSys,#tMisc,#tSlots) button{position:static}
   #tSlots button{width:92px!important;font-size:10px}
@@ -4493,8 +4494,6 @@ addEventListener('mousemove',e=>{ if(!wheel) return; e.stopImmediatePropagation(
   wheel.x+=e.movementX; wheel.y+=e.movementY;
   const d=Math.hypot(wheel.x,wheel.y); if(d>90){ wheel.x*=90/d; wheel.y*=90/d; }
   if(d>25){ wheel.k=Math.round((Math.atan2(wheel.x,-wheel.y)/(Math.PI*2)+1)*5)%5; markWheel(); } },true);
-if(MOBILE){ const b=document.createElement('button'); b.type='button'; b.innerHTML=icon(PINGS[0][1],24); b.setAttribute('aria-label','İşaret'); b.style.cssText='position:fixed;right:10px;top:38%;z-index:6;width:44px;height:44px;margin:0;font-size:22px;padding:8px';
-  b.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); wheel?closeWheel(false):openWheel(); }; document.body.append(b); }
 
 function drawCross(root,extra){
   const q=crossCfg(root);
@@ -6183,6 +6182,7 @@ if(MOBILE){
     <button id="tJump">ZIPLA</button><button id="tCrouch">EĞİL</button><button id="tReload">DOLDUR</button>
     <button id="tNade">BOMBA<br>AT</button><button id="tZoom">ZOOM</button>
     <button id="tTake" class="sq"></button>
+    <button id="tPing" class="sq" aria-label="İşaret">${icon(PINGS[0][1],24)}</button>
     <div id="tSlots"><button class="sq" id="tW1"></button><button class="sq" id="tW2"></button><button class="sq" id="tW3">BIÇAK</button><button class="sq" id="tLast">SON<br>SİLAH</button></div>
     <div id="tSys"><button class="sq" id="tBuy">SATIN AL</button><button class="sq" id="tBoard">SKOR</button><button class="sq" id="tChat">SOHBET</button><button class="sq" id="tLobby">LOBİ</button><button class="sq" id="tPause">❚❚</button></div>
     <div id="tMisc"><button class="sq" id="tNext">BOMBA<br>DEĞİŞ</button><button class="sq" id="tDrop">SİLAHI<br>AT</button><button class="sq" id="tInspect">İNCELE</button></div>
@@ -6280,6 +6280,7 @@ if(MOBILE){
   btn('tNade',()=>startNade(),()=>{ if(nadeAct) nadeAct.release=true; },true);
   btn('tZoom',()=>{ opticHi=!opticHi; });
   btn('tTake',()=>takeNearest());
+  btn('tPing',()=>{ wheel?closeWheel(false):openWheel(); });
   btn('tDrop',()=>dropCurrent());
   btn('tNext',()=>nextNade());
   btn('tInspect',()=>{ if(player.hp>0&&!nadeAct&&reloadT<=0&&switchT<=0&&!aiming&&!firing) inspectT=.001; });
@@ -6309,6 +6310,7 @@ if(MOBILE){
 
   // --- görünürlük ve tuş durumları ---
   function releaseAll(){
+    closeWheel(false);
     for(const h of held.values()) h.up?.();
     held.clear(); looks.clear(); mv=null; stickHome(); keys.KeyC=keys.Space=false; firing=alt=false;
   }
@@ -6340,7 +6342,7 @@ if(MOBILE){
   // Her öğe için varsayılana göre kayma (x,y: sahne pikseli), boyut (s) ve görünürlük (a) saklanır
   const ITEMS=[
     ['tStick','Hareket çubuğu',1],['tFire','ATEŞ (sağ)',1],['tFire2','ATEŞ (sol)',1],['tAim','NİŞAN',1],['tJump','ZIPLA',1],['tCrouch','EĞİL',1],
-    ['tReload','DOLDUR',1],['tNade','BOMBA AT',1],['tZoom','ZOOM',1],['tTake','SİLAH AL',0],['tW1','Ana silah',0],['tW2','Tabanca',0],['tW3','BIÇAK',0],['tLast','SON SİLAH',0],
+    ['tReload','DOLDUR',1],['tNade','BOMBA AT',1],['tZoom','ZOOM',1],['tTake','SİLAH AL',0],['tPing','İŞARET',0],['tW1','Ana silah',0],['tW2','Tabanca',0],['tW3','BIÇAK',0],['tLast','SON SİLAH',0],
     ['tBuy','SATIN AL',0],['tBoard','SKOR',0],['tChat','SOHBET',0],['tLobby','LOBİ',0],['tPause','❚❚',0],['tNext','BOMBA DEĞİŞ',0],['tDrop','SİLAHI AT',0],['tInspect','İNCELE',0],
     ['mini','Radar',0],['top','Skor ve süre',0],['vitals','Can / zırh',0],['ammo','Mermi',0],['nades','Bombalar',0],['feed','Öldürme akışı',0],['chat','Sohbet yazıları',0],['phase','Tur bildirimi',0],['timer','Süre yazısı',0]
   ];
