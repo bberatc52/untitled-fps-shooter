@@ -2672,11 +2672,12 @@ const CLS={SPARK:'pistol',WHISPER:'pistol',ARBITER:'pistol',THORN:'smg',BUZZ:'sm
   BREACHER:'shotgun',CYCLONE:'shotgun',FALCON:'sniper',PINNACLE:'sniper',SLEDGE:'heavy',DOOMSDAY:'heavy'};
 const feelOf=w=>FEEL[CLS[w.name]]||FEEL.rifle;
 let spr=0, sprV=0, sprK=260, sprC=19, rollDir=1, punch=0, recWait=0, recRate=6, recCur=0, flashSize=1;
+const KNIFE_REACH=1.8; // bıçağın erişimi (m)
 function stab(heavy){
   const w=weapons[cur]; cooldown=heavy?1:w.rate; swingDur=swing=heavy?.5:.28; stabN++; stabHeavy=!!heavy; sfx.knife(heavy); hear('knife');
   const o=camera.position, d=V3(0,0,-1).applyQuaternion(camera.quaternion);
-  { const w0=rayWorld(o,d,2.4); if(w0<2.4) barrierHit(o.clone().addScaledVector(d,w0),d); }
-  let hit=null, t=Math.min(2.4,rayWorld(o,d,3)), head=false;
+  { const w0=rayWorld(o,d,KNIFE_REACH); if(w0<KNIFE_REACH) barrierHit(o.clone().addScaledVector(d,w0),d); }
+  let hit=null, t=Math.min(KNIFE_REACH,rayWorld(o,d,3)), head=false;
   for(const tg of canDamage()?targets():[]){
     const p=tg.p, drop=CROUCH_DROP*(tg.c||0);
     const tb=rayBox(o,d,V3(p.x-.5,p.y,p.z-.5),V3(p.x+.5,p.y+1.52-drop,p.z+.5)), th=rayBox(o,d,V3(p.x-.3,p.y+1.52-drop,p.z-.3),V3(p.x+.3,p.y+1.95-drop,p.z+.3));
@@ -2781,8 +2782,15 @@ function rigOf(g){ return g.rig||=(()=>{ const f=n=>g.getObjectByName(n), legs=g
   return {torso:f('torso'),head:f('head'),long:f('uzun'),short:f('kisa'),longAim:f('uzunNisan'),shortAim:f('kisaNisan'),knife:f('bicak'),legs,knees:legs.map(l=>l.children.find(o=>o.name==='knee')),feet:legs.map(l=>l.getObjectByName('foot'))}; })(); }
 // s: {moved, phase, pitch, crouch, reload(0..1), kick(0..1), pistol, knife, aim, dead}
 // bıçak savurma kareleri [zaman, rx, ry, ileri (m)]
-const SLASH=[[0,0,0,0],[.25,-.8,-.65,0],[.6,.25,.75,.14],[1,0,0,0]], // sol tık: geniş kesme
-  STAB=[[0,0,0,0],[.35,.55,-.3,-.18],[.6,-.35,.2,.28],[.75,-.35,.2,.26],[1,0,0,0]]; // sağ tık: geri çek, sapla
+// sağ tık saplamasının zamanlaması (t: 0..1): geri çek → sert sapla → kısa tut → topla
+function stabCurve(t){
+  const ara=(x,y,u)=>u(clamp((t-x)/(y-x),0,1)), yumusak=q=>q*q*(3-2*q), sert=q=>1+2.6*Math.pow(q-1,3)+1.6*Math.pow(q-1,2); // hedefi aşıp geri oturur
+  const cek=ara(0,.24,yumusak), sapla=ara(.24,.46,sert), don=ara(.62,1,yumusak);
+  return {key:(hazir,uc)=>(hazir*cek+(uc-hazir)*sapla)*(1-don), darbe:t>.44&&t<.62?Math.sin(Math.PI*(t-.44)/.18):0};
+}
+// namlunun dik duruştan saldırı pozuna geçişi (0..1)
+function bladeCurve(t){ const b=clamp(Math.min(t/.2,(1-t)/.35),0,1); return b*b*(3-2*b); }
+const SLASH=[[0,0,0,0],[.25,-.8,-.65,0],[.6,.25,.75,.14],[1,0,0,0]]; // sol tık: geniş kesme
 function animChar(g,s,dt){
   const r=rigOf(g), a=g.anim||={amp:0,t:Math.random()*6,pitch:0,crouch:0,draw:0,pistol:!!s.pistol,knife:!!s.knife};
   const k=Math.min(1,dt*10); a.t+=dt;
@@ -2797,6 +2805,14 @@ function animChar(g,s,dt){
   r.torso.rotation.set(.09*a.amp*(1-.7*c)+.02*c-kick*.04, Math.sin(ph)*.07*a.amp, Math.sin(ph)*.025*a.amp);
   a.aim=(a.aim||0)+((s.aim&&!s.knife&&!(s.reload>0)&&!s.dead?1:0)-(a.aim||0))*k;
   const aiming=a.aim>.5;
+  // kayma: eğilmekten ayrı duruş; gövde geriye yatar, bir bacak ileri uzanır, diğeri dizden bükülür
+  a.slide=(a.slide||0)+((s.dead?0:s.slide||0)-(a.slide||0))*Math.min(1,dt*18);
+  const sl=a.slide, mix=(o,v)=>o+(v-o)*sl;
+  r.legs.forEach((l,i)=>{ const knee=r.knees[i], foot=r.feet[i];
+    l.position.y=mix(l.position.y,.28); l.rotation.x=mix(l.rotation.x,i?-1.7:-1.35);
+    knee.rotation.x=mix(knee.rotation.x,i?2.2:0); foot.rotation.x=mix(foot.rotation.x,i?-.5:.3); });
+  r.torso.position.y=mix(r.torso.position.y,.34);
+  r.torso.rotation.set(mix(r.torso.rotation.x,-.45), mix(r.torso.rotation.y,.25), mix(r.torso.rotation.z,.14));
   r.head.rotation.set(-a.pitch*.6-r.torso.rotation.x*.7+.06*a.aim, -r.torso.rotation.y, 0);
   const gunOn=!a.knife;
   r.knife.visible=a.knife; r.long.visible=gunOn&&!a.pistol&&!aiming; r.short.visible=gunOn&&a.pistol&&!aiming; r.longAim.visible=gunOn&&!a.pistol&&aiming; r.shortAim.visible=gunOn&&a.pistol&&aiming;
@@ -2805,9 +2821,18 @@ function animChar(g,s,dt){
     -r.torso.rotation.y*.7, -env*.35);
   rig.position.z=-kick*.07;
   if(a.knife){
-    const t=s.dead?0:s.swing||0, K=s.heavy?STAB:SLASH, i=Math.max(1,K.findIndex(f=>f[0]>=t)), A=K[i-1], B=K[i], q=(t-A[0])/(B[0]-A[0]);
-    const v=n=>A[n]+(B[n]-A[n])*q, sag=rig.getObjectByName('sag');
-    sag.rotation.set(v(1),v(2),0); sag.position.z=v(3); r.torso.rotation.y+=v(2)*.3;
+    const t=s.dead?0:s.swing||0, sag=rig.getObjectByName('sag');
+    let x=0, y=0, z=0, rx=0, ry=0, rz=0;
+    if(s.heavy){ // birinci şahıstaki değerlerin aynısı; karakter ters yöne baktığı için x, z, rx, rz işaret değiştirir
+      const {key,darbe}=stabCurve(t);
+      x=-key(.11,-.17); y=key(-.13,.08)-darbe*.035; z=-key(.13,-.36);
+      rx=-key(.34,.34)+darbe*.12; ry=key(-.28,.3); rz=-key(-.5,.18);
+    } else {
+      const i=Math.max(1,SLASH.findIndex(f=>f[0]>=t)), A=SLASH[i-1], B=SLASH[i], q=(t-A[0])/(B[0]-A[0]), v=n=>A[n]+(B[n]-A[n])*q;
+      rx=v(1); ry=v(2); z=v(3);
+    }
+    sag.position.set(-.36+x,y,z); sag.rotation.set(rx,ry,rz); r.torso.rotation.y+=ry*.3;
+    rig.getObjectByName('bilek').rotation.x=.6*bladeCurve(t); // uç saplarken ileriye döner
   }
   rig.getObjectByName('sol').rotation.x=env*(.45+.3*Math.sin(p*Math.PI*4));
 }
@@ -4278,19 +4303,17 @@ function updateWeapon(dt){
   m.visible=!scoped&&player.hp>0;
   if(w.melee&&swing>0){ swing-=dt; const t=clamp(1-swing/swingDur,0,1), a=Math.sin(Math.PI*t);
     if(swingDur>.4){ // sağ tık: sağ alttan saplama (geri çek → yukarı-ileri sapla → kısa tut → topla)
-      const ara=(x,y,u)=>{ const q=clamp((t-x)/(y-x),0,1); return u(q); }, yumusak=q=>q*q*(3-2*q), sert=q=>1+2.6*Math.pow(q-1,3)+1.6*Math.pow(q-1,2); // hedefi aşıp geri oturur
-      const cek=ara(0,.24,yumusak), sapla=ara(.24,.46,sert), don=ara(.62,1,yumusak);
-      const key=(hazir,uc)=>(hazir*cek+(uc-hazir)*sapla)*(1-don);
+      const {key,darbe}=stabCurve(t);
       m.position.x+=key(.11,-.17); m.position.y+=key(-.13,.08); m.position.z+=key(.13,-.36);
       m.rotation.x+=key(.34,.34); m.rotation.y+=key(-.28,.3); m.rotation.z+=key(-.5,.18);
-      const darbe=t>.44&&t<.62?Math.sin(Math.PI*(t-.44)/.18):0; m.position.y-=darbe*.035; m.rotation.x-=darbe*.12; }
+      m.position.y-=darbe*.035; m.rotation.x-=darbe*.12; }
     else { // sol tık: sağ üstten sol alta çapraz savurma
       const e=clamp(Math.min(t/.2,(1-t)/.3),0,1), q=clamp((t-.15)/.5,0,1), v=q*q*q*(q*(q*6-15)+10), hazir=t<.2?Math.sin(Math.PI*t/.2):0;
       m.position.x+=e*(.08-.42*v); m.position.y+=e*(.09-.18*v); m.position.z-=a*.14;
       m.rotation.y+=e*(-.6+1.8*v); m.rotation.z+=e*(-.3+1.3*v);
       m.position.x+=hazir*.06; m.position.y+=hazir*.04; m.rotation.z-=hazir*.35; } }
   if(w.melee){ // hızlıca saldırı pozuna gel, kısa süre tut, sonra dik duruşa dön
-    const t=swing>0?clamp(1-swing/swingDur,0,1):1, b=clamp(Math.min(t/.2,(1-t)/.35),0,1); w.pose(b*b*(3-2*b)); }
+    w.pose(swing>0?bladeCurve(clamp(1-swing/swingDur,0,1)):0); }
   { // tüm silahlar: nefesle iner kalkar, ağırlık hafifçe yer değiştirir (nişan alırken durulur)
     const t=performance.now()/1000, c=(w.melee&&swing>0?0:1-ads)*settings.breath;
     m.position.x+=c*Math.sin(t*1.3)*.006; m.position.y+=c*(Math.sin(t*2.1)*.009+Math.sin(t*4.2)*.002); m.position.z+=c*Math.sin(t*1.7)*.005;
@@ -4453,7 +4476,8 @@ for(const root of [...wScene.children,foe.g]) root.traverse(o=>{ if(!o.isMesh||!
   k.scale.setScalar(olcek); k.rotation.set(-.6,Math.PI,.35); // uç ileri-yukarı
   k.position.set(-.2,-.2,.42).sub(V3(0,0,.05).multiplyScalar(olcek).applyEuler(k.rotation)); // kabza sağ elde
   k.traverse(o=>{ const i=themeMats.indexOf(o.material); if(i<0) return; o.userData.knife=i; o.material=worldSkin('std',o.material); });
-  foe.g.getObjectByName('bicak').getObjectByName('omuz').add(k); }
+  const bilek=new THREE.Group(); bilek.name='bilek'; bilek.position.set(-.2,-.2,.42); k.position.sub(bilek.position); bilek.add(k);
+  foe.g.getObjectByName('bicak').getObjectByName('omuz').add(bilek); }
 let shownSkin='std';
 function showSkin(k){ shownSkin=k; const t=THEMES[k], on=k!=='std', s=on?skinCanvas(k):null;
   skinU.skinOn.value=on?1:0; skinU.skinMap.value=s&&s.tex; skinU.skinGlow.value=on?t[3]:0;
@@ -5420,7 +5444,7 @@ function onNet(m){
       e.kn=m.kn;
     }
     Object.assign(e,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,hp:m.hp,armor:+m.ar||0,live:true,
-      sk:skinOf(m.sk),w:weapons[m.w]?m.w:0,c:+m.c||0,a:!!m.a,r:clamp(+m.r||0,0,1),n:Number.isFinite(m.n)?m.n:null,
+      sk:skinOf(m.sk),sl:clamp(+m.sl||0,0,1),w:weapons[m.w]?m.w:0,c:+m.c||0,a:!!m.a,r:clamp(+m.r||0,0,1),n:Number.isFinite(m.n)?m.n:null,
       res:Number.isFinite(m.res)?m.res:null,nd:Array.isArray(m.nd)?m.nd.map(v=>+v||0):null,ns:NADES[m.ns]?m.ns:null});
     if(e.bot&&m.eco) e.eco=readEco(m.eco);
   }
@@ -5513,7 +5537,7 @@ function spawn(){
 }
 const myState=t=>({t,x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,pitch:player.pitch,hp:player.hp,ar:player.armor,
   w:cur,c:player.crouch,a:aiming?1:0,r:reloadT>0?1-reloadT/weapons[cur].reload:0,n:weapons[cur].mag,
-  res:weapons[cur].res,nd:[inv.he,inv.smoke,inv.flash],ns:nadeSel,sk:look.theme,kn:stabN,kh:stabHeavy?1:0});
+  res:weapons[cur].res,nd:[inv.he,inv.smoke,inv.flash],ns:nadeSel,sk:look.theme,sl:player.sl,kn:stabN,kh:stabHeavy?1:0});
 // Yeni maçın temiz başlangıcı. Oda, takımlar, ayarlar ve sohbet korunur; gerisi sıfırlanır.
 // Skor, tur ve envanterin asıl değerleri ardından sunucunun buy_phase mesajıyla gelir.
 function resetMatchState(){
@@ -5955,7 +5979,7 @@ function updateRemotes(dt){
     const gw=weapons[e.w||0];
     e.kick=Math.max(0,(e.kick||0)-dt*8);
     if(e.swingD&&(e.swingT+=dt)>=e.swingD) e.swingD=0;
-    animChar(e.g,{moved, phase:e.walk, pitch:e.vp, crouch:+e.c||0, reload:clamp(+e.r||0,0,1), kick:e.kick, aim:!!e.a,
+    animChar(e.g,{moved, phase:e.walk, pitch:e.vp, crouch:+e.c||0, slide:e.sl||0, reload:clamp(+e.r||0,0,1), kick:e.kick, aim:!!e.a,
       pistol:!!gw?.side, knife:!!gw?.melee, swing:e.swingD?e.swingT/e.swingD:0, heavy:e.swingD>.4, dead:e.hp<=0},dt);
     e.flinch=Math.max(0,e.flinch-dt);
     e.fallT=e.hp<=0?(e.fallT||0)+dt:0;
